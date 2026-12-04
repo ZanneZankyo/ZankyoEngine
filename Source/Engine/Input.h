@@ -1,0 +1,55 @@
+#pragma once
+
+enum KeyCode
+{
+	Escape = 0x1B,
+	Enter = 0x0D,
+	Space = 0x20,
+	Up = 0x26,
+	Down = 0x28,
+	Left = 0x25,
+	Right = 0x27,
+	BackSpace = 0x08,
+	Tab = 0x09,
+	Shift = 0x10,
+	Ctrl = 0x11,
+	Alt = 0x12,
+	Lmb = 0x01,
+	Rmb = 0x02,
+	Mmb = 0x03,
+	WheelUp = 0x04,
+	WheelDown = 0x05,
+	Grave = 192,
+	F1 = 0x70,
+	F2 = 0x71,
+	F3 = 0x72,
+	F4 = 0x73,
+	F5 = 0x74,
+	F6 = 0x75,
+	F7 = 0x76,
+	F8 = 0x77,
+	F9 = 0x78,
+	F10 = 0x79,
+	F11 = 0x7A,
+	F12 = 0x7B,
+	PageUp = 0x21,
+	PageDown = 0x22,
+	End = 0x23,
+	Home = 0x24,
+
+	Num = 256,
+};
+
+struct KeyState
+{
+	bool isDown;
+	bool justChanged;
+};
+
+class Input
+{
+public:
+	Input();
+	~Input();
+	
+};
