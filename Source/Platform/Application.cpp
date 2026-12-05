@@ -5,7 +5,8 @@ namespace
 	Application* sApplication = nullptr;
 }
 
-Application::Application()
+Application::Application(const std::string& applicationName)
+	: ApplicationName(applicationName)
 {
 	if (sApplication == nullptr)
 	{

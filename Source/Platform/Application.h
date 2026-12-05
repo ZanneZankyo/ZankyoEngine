@@ -1,18 +1,24 @@
 #pragma once
+#include <string>
 
 using ApplicationEntryPoint = void(*)();
 
 class Application
 {
 public:
-	Application();
+	Application(const std::string& applicationName);
 	~Application();
 	virtual void Run(ApplicationEntryPoint gameEntryPoint) = 0;
-	virtual void CreateWindow() = 0;
+	
+	bool IsOpen() { return bIsOpen; };
 
 	static Application* GetInstance();
 
-private:
+protected:
+	std::string ApplicationName;
 	int ResolutionX = 1280;
 	int ResolutionY = 720;
+	int WindowPositionX = 0;
+	int WindowPositionY = 0;
+	bool bIsOpen = true;
 };
