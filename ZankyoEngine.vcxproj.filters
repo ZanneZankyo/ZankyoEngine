@@ -25,9 +25,6 @@
     <ClInclude Include="Source\Renderer\RHI\RHI.h">
       <Filter>Source\Renderer\RHI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanRHI.h">
-      <Filter>Source\Renderer\RHI\Vulkan</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Engine\Time.h">
       <Filter>Source\Engine</Filter>
     </ClInclude>
@@ -46,7 +43,28 @@
     <ClInclude Include="Source\Renderer\RHI\RHIOutput.h">
       <Filter>Source\Renderer\RHI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanRHIOutput.h">
+    <ClInclude Include="Source\Platform\Windows\WindowsIncludes.h">
+      <Filter>Source\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Platform\Platform.h">
+      <Filter>Source\Platform</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanIncludes.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\File.h">
+      <Filter>Source\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHIShaderModule.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\Vulkan.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanOutput.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClInclude>
   </ItemGroup>
@@ -69,7 +87,7 @@
     <Filter Include="Source\Renderer\RHI\Vulkan">
       <UniqueIdentifier>{52838486-9d2a-46c8-8898-f0a80c8a83c9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shader">
+    <Filter Include="Shaders">
       <UniqueIdentifier>{ff266d0b-a4af-40e3-ba78-62d4663f81ba}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Platform">
@@ -104,11 +122,20 @@
     <ClCompile Include="Source\Renderer\RHI\RHI.cpp">
       <Filter>Source\Renderer\RHI</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanRHI.cpp">
+    <ClCompile Include="Source\Engine\File.cpp">
+      <Filter>Source\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\Vulkan.cpp">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanRHIOutput.cpp">
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanOutput.cpp">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Shaders\Triangle.slang">
+      <Filter>Shaders</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup />
 </Project>

@@ -1,6 +1,5 @@
 #include "WindowsUtils.h"
-
-#include <Windows.h>
+#include "WindowsIncludes.h"
 
 std::wstring WindowsUtils::strToWStr(const std::string& str)
 {

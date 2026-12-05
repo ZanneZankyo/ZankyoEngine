@@ -9,6 +9,7 @@ public:
 	Application(const std::string& applicationName);
 	~Application();
 	virtual void Run(ApplicationEntryPoint gameEntryPoint) = 0;
+	virtual void GetFramebufferSize(int& width, int& height) = 0;
 	
 	bool IsOpen() { return bIsOpen; };
 

@@ -1,6 +1,4 @@
 #include "WindowsApplication.h"
-#include <Windows.h>
-
 #include "WindowsUtils.h"
 
 namespace
@@ -34,6 +32,12 @@ WindowsApplication::~WindowsApplication()
 void WindowsApplication::Run(ApplicationEntryPoint gameEntryPoint)
 {
 	gameEntryPoint();
+}
+
+void WindowsApplication::GetFramebufferSize(int& width, int& height)
+{
+	width = ResolutionX;
+	height = ResolutionY;
 }
 
 void WindowsApplication::OpenWindow()
@@ -86,8 +90,6 @@ void WindowsApplication::OpenWindow()
 		windowRect.top,
 		windowRect.right - windowRect.left,
 		windowRect.bottom - windowRect.top,
-		/*left,top,windowWidth,windowHeight,*/
-		/*left,top,right-left,bottom-top,*/
 		NULL,
 		NULL,
 		GetCurrentHINSTANCE(),

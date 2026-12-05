@@ -1,5 +1,7 @@
 #include "RHI.h"
 
+#include "Engine/File.h"
+
 namespace
 {
     RHI* sRHIInstance = nullptr;
@@ -19,6 +21,12 @@ RHI::~RHI()
     {
         sRHIInstance = nullptr;
     }
+}
+
+RHIShaderModule* RHI::CreateShaderModule(const std::string& spvFilePath)
+{
+    auto byteCode = File::ReadFileToBuffer(spvFilePath);
+    return CreateShaderModule(byteCode);
 }
 
 RHI* RHI::GetInstance()
