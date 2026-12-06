@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef RHI_VULKAN
+
 #include "VulkanIncludes.h"
 #include "../RHIShaderModule.h"
 
@@ -10,6 +12,44 @@ public:
         : ShaderModule(device, createInfo)
     {}
     
-private:
+protected:
     vk::raii::ShaderModule ShaderModule;
 };
+
+class VulkanVertexShaderShaderModule : public VulkanShaderModule
+{
+public:
+    VulkanVertexShaderShaderModule(const vk::raii::Device& device, const vk::ShaderModuleCreateInfo& createInfo)
+        : VulkanShaderModule(device, createInfo)
+    {}
+    
+    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainVS")
+    {
+        vk::PipelineShaderStageCreateInfo vertexShaderStageInfo{
+            .stage = vk::ShaderStageFlagBits::eVertex,
+            .module = ShaderModule,
+            .pName = shaderEntryPoint
+        };
+        return vertexShaderStageInfo;
+    }
+};
+
+class VulkanPixelShaderShaderModule : public VulkanShaderModule
+{
+public:
+    VulkanPixelShaderShaderModule(const vk::raii::Device& device, const vk::ShaderModuleCreateInfo& createInfo)
+        : VulkanShaderModule(device, createInfo)
+    {}
+    
+    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainPS")
+    {
+        vk::PipelineShaderStageCreateInfo vertexShaderStageInfo{
+            .stage = vk::ShaderStageFlagBits::eFragment,
+            .module = ShaderModule,
+            .pName = shaderEntryPoint
+        };
+        return vertexShaderStageInfo;
+    }
+};
+
+#endif

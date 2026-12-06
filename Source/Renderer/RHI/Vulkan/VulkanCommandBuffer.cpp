@@ -1,0 +1,98 @@
+#include "VulkanCommandBuffer.h"
+
+#include "VulkanGraphicsPipeline.h"
+#include "VulkanTexture.h"
+#include "VulkanTypes.h"
+
+#ifdef RHI_VULKAN
+
+void VulkanCommandBuffer::Begin()
+{
+    CommandBuffer.begin({});
+}
+
+void VulkanCommandBuffer::End()
+{
+    CommandBuffer.end();
+}
+
+void VulkanCommandBuffer::TransitionImageLayout(
+    RHITexture* texture, RHIImageLayout oldLayout, RHIImageLayout newLayout,
+    RHIAccessMask srcAccess, RHIAccessMask dstAccess, RHIPipelineStateMask srcStageMask,
+    RHIPipelineStateMask dstStageMask
+    )
+{
+    vk::ImageMemoryBarrier2 barrier = {
+        .srcStageMask        = ToVulkanType(srcStageMask),
+        .srcAccessMask       = ToVulkanType(srcAccess),
+        .dstStageMask        = ToVulkanType(dstStageMask),
+        .dstAccessMask       = ToVulkanType(srcAccess),
+        .oldLayout           = ToVulkanType(oldLayout),
+        .newLayout           = ToVulkanType(newLayout),
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image               = static_cast<VulkanTexture*>(texture)->GetImage(),
+        .subresourceRange    = {
+            .aspectMask     = vk::ImageAspectFlagBits::eColor,
+            .baseMipLevel   = 0,
+            .levelCount     = 1,
+            .baseArrayLayer = 0,
+            .layerCount     = 1}
+    };
+    
+    vk::DependencyInfo dependencyInfo = {
+        .dependencyFlags         = {},
+        .imageMemoryBarrierCount = 1,
+        .pImageMemoryBarriers    = &barrier};
+    CommandBuffer.pipelineBarrier2(dependencyInfo);
+}
+
+void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget)
+{
+    vk::ClearValue              clearColor     = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
+    vk::RenderingAttachmentInfo attachmentInfo = {
+        .imageView   = renderTarget,
+        .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
+        .loadOp      = vk::AttachmentLoadOp::eClear,
+        .storeOp     = vk::AttachmentStoreOp::eStore,
+        .clearValue  = clearColor};
+    vk::Extent2D extent = {renderTarget->GetDesc().Dimension.X, renderTarget->GetDesc().Dimension.Y};
+    vk::RenderingInfo renderingInfo = {
+        .renderArea           = {
+            .offset = {0, 0}, 
+            .extent = extent
+        },
+        .layerCount           = 1,
+        .colorAttachmentCount = 1,
+        .pColorAttachments    = &attachmentInfo};
+    
+    CommandBuffer.beginRendering(renderingInfo);
+}
+
+void VulkanCommandBuffer::EndRendering()
+{
+    CommandBuffer.endRendering();
+}
+
+void VulkanCommandBuffer::BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline)
+{
+    VulkanGraphicsPipeline* vulkanGraphicsPipeline = static_cast<VulkanGraphicsPipeline*>(graphicsPipeline);
+    CommandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *vulkanGraphicsPipeline->GetGraphicsPipeline());
+}
+
+void VulkanCommandBuffer::SetViewPort(const AABB2f& rect, float nearPlane, float farPlane)
+{
+    CommandBuffer.setViewport(0, vk::Viewport(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Max.Y, nearPlane, farPlane));
+}
+
+void VulkanCommandBuffer::SetScissor(const AABB2i& rect)
+{
+    CommandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(rect.Min.X, rect.Min.Y), vk::Extent2D(rect.Max.X - rect.Min.X, rect.Max.Y - rect.Min.Y)));
+}
+
+void VulkanCommandBuffer::Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId)
+{
+    CommandBuffer.draw(vertexCount, instanceCount, firstVertexId, firstInstanceId);
+}
+
+#endif

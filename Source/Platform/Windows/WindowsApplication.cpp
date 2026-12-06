@@ -1,5 +1,6 @@
 #include "WindowsApplication.h"
 #include "WindowsUtils.h"
+#include "Renderer/RHI/Vulkan/Vulkan.h"
 
 namespace
 {
@@ -23,10 +24,18 @@ WindowsApplication::WindowsApplication(const std::string& applicationName)
 	:Application(applicationName)
 {
 	OpenWindow();
+#if RHI_VULKAN
+	RenderHardwardInterface = new Vulkan();
+#endif
 }
 
 WindowsApplication::~WindowsApplication()
 {
+	if (RenderHardwardInterface != nullptr)
+	{
+		delete RenderHardwardInterface;
+		RenderHardwardInterface = nullptr;
+	}
 }
 
 void WindowsApplication::Run(ApplicationEntryPoint gameEntryPoint)

@@ -1,3 +1,5 @@
+#ifdef RHI_VULKAN
+
 #include "VulkanOutput.h"
 
 VulkanOutput::VulkanOutput()
@@ -9,3 +11,5 @@ void VulkanOutput::CreateRHIOutput()
 {
     
 }
+
+#endif

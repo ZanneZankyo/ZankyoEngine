@@ -67,6 +67,42 @@
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHIGraphicsPipeline.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHITypes.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTypes.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Macros.h">
+      <Filter>Source\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Math\AABB.h">
+      <Filter>Source\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHITexture.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHICommandBuffer.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Math\Color.h">
+      <Filter>Source\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTexture.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\Renderer.h">
+      <Filter>Source\Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source">
@@ -130,6 +166,15 @@
     </ClCompile>
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanOutput.cpp">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.cpp">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.cpp">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\Renderer.cpp">
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

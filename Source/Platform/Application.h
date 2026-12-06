@@ -7,7 +7,7 @@ class Application
 {
 public:
 	Application(const std::string& applicationName);
-	~Application();
+	virtual ~Application();
 	virtual void Run(ApplicationEntryPoint gameEntryPoint) = 0;
 	virtual void GetFramebufferSize(int& width, int& height) = 0;
 	

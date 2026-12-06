@@ -1,0 +1,141 @@
+#pragma once
+
+#include "EngineCore.h"
+#include "Math/AABB.h"
+
+enum class RHIPrimitiveTopology : uint8
+{
+    PointList,
+    LineList,
+    LineStrip,
+    TriangleList,
+    TriangleStrip
+};
+
+enum class RHIPolygonMode : uint8
+{
+    Fill,
+    Line,
+    Point
+};
+
+enum class RHICullMode : uint8
+{
+    None,
+    Front,
+    Back,
+    FrontAndBack
+};
+
+enum class RHIFrontFace : uint8
+{
+    Clockwise,
+    CounterClockwise
+};
+
+enum class RHIMultiSamplingMethod : uint8
+{
+    None,
+    MSAA2x,
+    MSAA4x,
+    MSAA8x
+};
+
+enum class RHIBlendFactor : uint8
+{
+    SrcColor,
+    OneMinusSrcColor,
+    SrcAlpha,
+    OneMinusSrcAlpha,
+    DstColor,
+    OneMinusDstColor,
+    DstAlpha,
+    OneMinusDestAlpha,
+    One,
+    Zero
+};
+
+enum class RHIBlendOperation : uint8
+{
+    Add,
+    Multiply,
+    Minus,
+    Min,
+    Max
+};
+
+enum class RHIColorMask : uint8
+{
+    Red     = 1 << 0,
+    Green   = 1 << 1,
+    Blue    = 1 << 2,
+    Alpha   = 1 << 3,
+};
+MAKE_ENUM_FLAGS(RHIColorMask);
+
+class RHIShaderModule;
+
+struct RHIBlendStates
+{
+    bool BlendStateEnabled = false;
+    RHIBlendFactor SrcColorBlendFactor = RHIBlendFactor::SrcAlpha;
+    RHIBlendFactor DstColorBlendFactor = RHIBlendFactor::OneMinusDestAlpha;
+    RHIBlendOperation ColorBlendOperation = RHIBlendOperation::Add;
+    RHIBlendFactor SrcAlphaBlendFactor = RHIBlendFactor::One;
+    RHIBlendFactor DstAlphaBlendFactor = RHIBlendFactor::Zero;
+    RHIBlendOperation AlphaBlendOperation = RHIBlendOperation::Add;
+    RHIColorMask ColorWriteMask = RHIColorMask::Red | RHIColorMask::Green | RHIColorMask::Blue | RHIColorMask::Alpha;
+};
+
+struct RHIDynamicStates
+{
+    RHIPrimitiveTopology PrimitiveTopology = RHIPrimitiveTopology::TriangleList;
+    RHIPolygonMode PolygonMode = RHIPolygonMode::Fill;
+    RHICullMode CullMode = RHICullMode::Back;
+    RHIFrontFace FrontFace = RHIFrontFace::CounterClockwise;
+    AABB2i Viewport;
+    AABB2i Sessior;
+    float Near = 0.f;
+    float Far = 1.f;
+    bool EnableBlend = false;
+    RHIBlendStates BlendStates;
+    RHIColorMask ColorWriteMask;
+};
+
+struct RHIGraphicsPipelineDesc
+{
+    RHIShaderModule* VertexShader = nullptr;
+    RHIShaderModule* PixelShader = nullptr;
+    RHIMultiSamplingMethod MultiSamplingMethod;
+    RHIDynamicStates DynamicStates;
+};
+
+enum class RHIImageLayout : uint8
+{
+    Undefined,
+    ColorAttachment,
+    DepthStencilAttachment,
+    PresentSrc,
+};
+
+enum class RHIAccessMask : uint8
+{
+    None,
+    ColorAttachmentWrite,
+    ColorAttachmentRead,
+    DepthStencilAttachmentWrite,
+    DepthStencilAttachmentRead,
+};
+MAKE_ENUM_FLAGS(RHIAccessMask);
+
+enum class RHIPipelineStateMask : uint8
+{
+    ColorAttachmentOutput,
+    BottomOfPipe,
+};
+MAKE_ENUM_FLAGS(RHIPipelineStateMask);
+
+struct RHITransitionImageLayoutDesc
+{
+    
+};

@@ -1,10 +1,15 @@
+#ifdef RHI_VULKAN
+
 #include "EngineCore.h"
 #include "Vulkan.h"
 
 #include <iostream>
 #include <map>
 
+#include "VulkanCommandBuffer.h"
+#include "VulkanGraphicsPipeline.h"
 #include "VulkanShaderModule.h"
+#include "VulkanTypes.h"
 #include "Engine/File.h"
 #include "Platform/Application.h"
 #include "Platform/Windows/WindowsApplication.h"
@@ -20,6 +25,8 @@ Vulkan::Vulkan()
 	CreateLogicalDevice();
 	CreateSwapChain();
 	CreateImageViews();
+	CreateCommandPool();
+	CreateCommandBuffer();
 }
 
 Vulkan::~Vulkan()
@@ -200,18 +207,17 @@ void Vulkan::CreateLogicalDevice()
 	std::vector<vk::QueueFamilyProperties> queueFamilyProperties = PhysicalDevice.getQueueFamilyProperties();
 
 	// get the first index into queueFamilyProperties which supports both graphics and present
-	uint32_t queueIndex = ~0;
 	for (uint32_t qfpIndex = 0; qfpIndex < queueFamilyProperties.size(); qfpIndex++)
 	{
 		if ((queueFamilyProperties[qfpIndex].queueFlags & vk::QueueFlagBits::eGraphics) &&
 		    PhysicalDevice.getSurfaceSupportKHR(qfpIndex, *Surface))
 		{
 			// found a queue family that supports both graphics and present
-			queueIndex = qfpIndex;
+			QueueIndex = qfpIndex;
 			break;
 		}
 	}
-	if (queueIndex == ~0)
+	if (QueueIndex == ~0)
 	{
 		throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
 	}
@@ -231,7 +237,7 @@ void Vulkan::CreateLogicalDevice()
 	// create a Device
 	float                     queuePriority = 0.5f;
 	vk::DeviceQueueCreateInfo deviceQueueCreateInfo{
-		.queueFamilyIndex = queueIndex, 
+		.queueFamilyIndex = QueueIndex, 
 		.queueCount = 1, 
 		.pQueuePriorities = &queuePriority
 	};
@@ -245,7 +251,7 @@ void Vulkan::CreateLogicalDevice()
 	
 	LogicalDevice = vk::raii::Device(PhysicalDevice, deviceCreateInfo);
 	
-	GraphicsQueue = vk::raii::Queue(LogicalDevice, queueIndex, 0);
+	GraphicsQueue = vk::raii::Queue(LogicalDevice, QueueIndex, 0);
 }
 
 void Vulkan::CreateSwapChain()
@@ -274,8 +280,20 @@ void Vulkan::CreateSwapChain()
 		.oldSwapchain     = nullptr, // TODO: resizing
 	};
 	
+	RHITextureDesc desc;
+	desc.Dimension = {SwapChainExtent.width, SwapChainExtent.height};
+	
 	SwapChain       = vk::raii::SwapchainKHR(LogicalDevice, swapChainCreateInfo);
-	SwapChainImages = SwapChain.getImages();
+	std::vector<vk::Image> swapChainImages = SwapChain.getImages();
+	SwapChainImages.reserve(swapChainImages.size());
+	for (vk::Image& vkImages : swapChainImages)
+	{
+		SwapChainImages.emplace_back(vkImages);
+	}
+	for (auto& vulkanTexture : SwapChainImages)
+	{
+		vulkanTexture.Desc = desc;
+	}
 }
 
 void Vulkan::CreateImageViews()
@@ -313,6 +331,133 @@ RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode
 	};
 	VulkanShaderModule* ShaderModule = new VulkanShaderModule(LogicalDevice, createInfo);
 	return ShaderModule;
+}
+
+RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
+{
+	std::vector<vk::DynamicState> dynamicStates = {
+		vk::DynamicState::eViewport, 
+		vk::DynamicState::eScissor
+	};
+
+    vk::PipelineDynamicStateCreateInfo dynamicState{
+	    .dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()),
+    	.pDynamicStates = dynamicStates.data()
+    };
+    
+    vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
+    
+    vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
+	    .topology = ToVulkanType(desc.DynamicStates.PrimitiveTopology)
+    };
+    
+    vk::Viewport viewport{
+	    0.0f, 0.0f, 
+    	static_cast<float>(SwapChainExtent.width), static_cast<float>(SwapChainExtent.height), 
+    	0.0f, 1.0f
+    };
+    vk::Rect2D   scissor{
+	    vk::Offset2D{0, 0}, 
+    	SwapChainExtent
+    };
+
+    vk::PipelineViewportStateCreateInfo viewportState{
+	    .viewportCount = 1, 
+    	.pViewports = &viewport, 
+    	.scissorCount = 1, 
+    	.pScissors = &scissor
+    };
+    
+    vk::PipelineRasterizationStateCreateInfo rasterizer{
+    	.depthClampEnable        = vk::False,
+    	.rasterizerDiscardEnable	= vk::False,
+        .polygonMode             = ToVulkanType(desc.DynamicStates.PolygonMode),
+        .cullMode                = ToVulkanType(desc.DynamicStates.CullMode),
+        .frontFace               = ToVulkanType(desc.DynamicStates.FrontFace),
+        .depthBiasEnable         = vk::False,
+        .lineWidth = 1.0f
+    };
+    
+    vk::PipelineMultisampleStateCreateInfo multisampling{
+	    .rasterizationSamples = vk::SampleCountFlagBits::e1, 
+    	.sampleShadingEnable = vk::False
+    };
+    
+    vk::PipelineColorBlendAttachmentState colorBlendAttachment{
+        .blendEnable    = ToVulkanType(desc.DynamicStates.EnableBlend),
+        .colorWriteMask = ToVulkanType(desc.DynamicStates.ColorWriteMask)
+    };
+    
+    vk::PipelineColorBlendStateCreateInfo colorBlending{
+        .logicOpEnable = vk::False, 
+    	.logicOp = vk::LogicOp::eCopy, 
+    	.attachmentCount = 1, 
+    	.pAttachments = &colorBlendAttachment
+    };
+	
+    vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
+        .setLayoutCount = 0, 
+        .pushConstantRangeCount = 0
+    };
+    vk::raii::PipelineLayout pipelineLayout = vk::raii::PipelineLayout(LogicalDevice, pipelineLayoutInfo);
+	
+	VulkanVertexShaderShaderModule* vsModule = static_cast<VulkanVertexShaderShaderModule*>(desc.VertexShader);
+	VulkanPixelShaderShaderModule* psModule = static_cast<VulkanPixelShaderShaderModule*>(desc.PixelShader);
+	
+	std::vector<vk::PipelineShaderStageCreateInfo> shaderStages;
+	shaderStages.reserve(2);
+	if (vsModule)
+	{
+		shaderStages.push_back(vsModule->GetShaderStageCreateInfo());
+	}
+	if (psModule)
+	{
+		shaderStages.push_back(vsModule->GetShaderStageCreateInfo());
+	}
+	
+	vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
+		{
+			.stageCount          = shaderStages.size(),
+			.pStages             = shaderStages.data(),
+			.pVertexInputState   = &vertexInputInfo,
+			.pInputAssemblyState = &inputAssembly,
+			.pViewportState      = &viewportState,
+			.pRasterizationState = &rasterizer,
+			.pMultisampleState   = &multisampling,
+			.pColorBlendState    = &colorBlending,
+			.pDynamicState       = &dynamicState,
+			.layout              = pipelineLayout,
+			.renderPass          = nullptr
+		},
+		{
+			.colorAttachmentCount = 1, 
+			.pColorAttachmentFormats = &SwapChainSurfaceFormat.format
+		}
+	};
+	
+	//vk::raii::Pipeline graphicsPipeline = vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
+	VulkanGraphicsPipeline* graphicsPipeline = new VulkanGraphicsPipeline(vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>()));
+	return graphicsPipeline;
+}
+
+void Vulkan::CreateCommandPool()
+{
+	vk::CommandPoolCreateInfo poolInfo{
+		.flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+		.queueFamilyIndex = QueueIndex
+	};
+	CommandPool = vk::raii::CommandPool(LogicalDevice, poolInfo);
+}
+
+void Vulkan::CreateCommandBuffer()
+{
+	vk::CommandBufferAllocateInfo allocInfo{
+		.commandPool = CommandPool, 
+		.level = vk::CommandBufferLevel::ePrimary, 
+		.commandBufferCount = 1u
+	};
+
+	CommandBuffer = new VulkanCommandBuffer(std::move(vk::raii::CommandBuffers(LogicalDevice, allocInfo).front()));
 }
 
 vk::SurfaceFormatKHR Vulkan::ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const &availableFormats)
@@ -371,7 +516,14 @@ Vulkan* Vulkan::GetInstance()
 	return static_cast<Vulkan*>(RHI::GetInstance());
 }
 
+RHICommandBuffer* Vulkan::GetCommandBuffer()
+{
+	return CommandBuffer;
+}
+
 RHIOutput* Vulkan::CreateRHIOutput()
 {
 	return nullptr;
 }
+
+#endif

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine\Math\Vector.h"
+#include "Vector.h"
 
 struct Matrix3f
 {

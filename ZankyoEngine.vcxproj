@@ -22,9 +22,12 @@
     <ClInclude Include="Source\Engine\Defines.h" />
     <ClInclude Include="Source\Engine\File.h" />
     <ClInclude Include="Source\Engine\Input.h" />
+    <ClInclude Include="Source\Engine\Macros.h" />
     <ClInclude Include="Source\Engine\Memory.h" />
     <ClInclude Include="Source\Engine\Time.h" />
     <ClInclude Include="Source\Engine\Types.h" />
+    <ClInclude Include="Source\Math\AABB.h" />
+    <ClInclude Include="Source\Math\Color.h" />
     <ClInclude Include="Source\Math\MathLibrary.h" />
     <ClInclude Include="Source\Math\Matrix.h" />
     <ClInclude Include="Source\Math\Vector.h" />
@@ -34,13 +37,22 @@
     <ClInclude Include="Source\Platform\Windows\WindowsIncludes.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsUtils.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsApplication.h" />
+    <ClInclude Include="Source\Renderer\Renderer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHI.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHICommandBuffer.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHIGraphicsPipeline.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIOutput.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIShaderModule.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHITexture.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHITypes.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanIncludes.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\Vulkan.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanOutput.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTexture.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTypes.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Engine\File.cpp" />
@@ -51,8 +63,11 @@
     <ClCompile Include="Source\Platform\Application.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsUtils.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsApplication.cpp" />
+    <ClCompile Include="Source\Renderer\Renderer.cpp" />
     <ClCompile Include="Source\Renderer\RHI\RHI.cpp" />
     <ClCompile Include="Source\Renderer\RHI\Vulkan\Vulkan.cpp" />
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.cpp" />
+    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.cpp" />
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanOutput.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -141,7 +156,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;RHI_VULKAN;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -159,7 +174,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;RHI_VULKAN;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -175,7 +190,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>RHI_VULKAN;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -193,7 +208,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>RHI_VULKAN;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>

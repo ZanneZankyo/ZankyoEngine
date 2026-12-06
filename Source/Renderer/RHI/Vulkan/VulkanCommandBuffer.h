@@ -1,0 +1,33 @@
+#pragma once
+
+#ifdef RHI_VULKAN
+
+#include "VulkanIncludes.h"
+#include "../RHICommandBuffer.h"
+
+class VulkanCommandBuffer final : public RHICommandBuffer
+{
+public:
+    explicit VulkanCommandBuffer(vk::raii::CommandBuffer&& commandBuffer) noexcept
+        : CommandBuffer(std::move(commandBuffer))
+    {}
+    
+    void Begin() override;
+    void End() override;
+    void TransitionImageLayout(
+        RHITexture* texture, RHIImageLayout oldLayout, RHIImageLayout newLayout,
+        RHIAccessMask srcAccess, RHIAccessMask dstAccess,
+        RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
+        ) override;
+    void BeginRendering(RHITexture* texture) override;
+    void EndRendering() override;
+    void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) override;
+    void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) override;
+    void SetScissor(const AABB2i& rect) override;
+    void Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId) override;
+
+private:
+    vk::raii::CommandBuffer CommandBuffer;
+};
+
+#endif

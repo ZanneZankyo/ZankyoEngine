@@ -4,11 +4,13 @@
 
 #include "../Application.h"
 
+class RHI;
+
 class WindowsApplication : public Application
 {
 public:
 	WindowsApplication(const std::string& applicationName);
-	~WindowsApplication();
+	~WindowsApplication() override;
 	void Run(ApplicationEntryPoint gameEntryPoint) final;
 	void GetFramebufferSize(int& width, int& height) final;
 	
@@ -19,4 +21,5 @@ public:
 private:
 	HWND WindowHandle;
 	HDC DisplayDeviceContext;
+	RHI* RenderHardwardInterface = nullptr;
 };

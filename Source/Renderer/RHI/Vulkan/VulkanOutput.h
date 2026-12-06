@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../RHIOutput.h"
+#ifdef RHI_VULKAN
 
-#define VK_USE_PLATFORM_WIN32_KHR
-#include <vulkan/vulkan_raii.hpp>
+#include "../RHIOutput.h"
+#include "VulkanIncludes.h"
 
 class VulkanOutput : public RHIOutput
 {
@@ -15,3 +15,5 @@ public:
 private:
     vk::raii::SurfaceKHR surface = nullptr;
 };
+
+#endif

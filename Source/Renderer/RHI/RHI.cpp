@@ -1,5 +1,6 @@
 #include "RHI.h"
 
+#include "RHIShaderModule.h"
 #include "Engine/File.h"
 
 namespace
@@ -23,10 +24,21 @@ RHI::~RHI()
     }
 }
 
-RHIShaderModule* RHI::CreateShaderModule(const std::string& spvFilePath)
+RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath)
 {
-    auto byteCode = File::ReadFileToBuffer(spvFilePath);
-    return CreateShaderModule(byteCode);
+    auto found = ShaderModules.find(spvFilePath);
+    if (found != ShaderModules.end())
+    {
+        return found->second;
+    }
+    else
+    {
+        auto byteCode = File::ReadFileToBuffer(spvFilePath);
+        RHIShaderModule* shaderModule = CreateShaderModule(byteCode);
+        ShaderModules[spvFilePath] = shaderModule;
+        shaderModule->spvFilePath = std::move(spvFilePath);
+        return shaderModule;
+    }
 }
 
 RHI* RHI::GetInstance()
