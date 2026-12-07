@@ -37,9 +37,6 @@
     <ClInclude Include="Source\Platform\Windows\WindowsUtils.h">
       <Filter>Source\Platform\Windows</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Renderer\RHI\RHIOutput.h">
-      <Filter>Source\Renderer\RHI</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Platform\Windows\WindowsIncludes.h">
       <Filter>Source\Platform\Windows</Filter>
     </ClInclude>
@@ -56,9 +53,6 @@
       <Filter>Source\Renderer\RHI</Filter>
     </ClInclude>
     <ClInclude Include="Source\Renderer\RHI\Vulkan\Vulkan.h">
-      <Filter>Source\Renderer\RHI\Vulkan</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanOutput.h">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClInclude>
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h">
@@ -108,6 +102,12 @@
     </ClInclude>
     <ClInclude Include="Source\Engine\Pointers.h">
       <Filter>Source\Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHIVertexInput.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanVertexInput.h">
+      <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -167,9 +167,6 @@
     <ClCompile Include="Source\Renderer\RHI\Vulkan\Vulkan.cpp">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanOutput.cpp">
-      <Filter>Source\Renderer\RHI\Vulkan</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.cpp">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
     </ClCompile>
@@ -189,4 +186,9 @@
     </None>
   </ItemGroup>
   <ItemGroup />
+  <ItemGroup>
+    <Content Include="Shaders\InstancedMeshes.slang">
+      <Filter>Shaders</Filter>
+    </Content>
+  </ItemGroup>
 </Project>

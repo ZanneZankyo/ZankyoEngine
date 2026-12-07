@@ -9,9 +9,11 @@ public:
 	Application(const std::string& applicationName);
 	virtual ~Application();
 	virtual void Run(ApplicationEntryPoint gameEntryPoint) = 0;
+	virtual void RunMessagePump() = 0;
 	virtual void GetFramebufferSize(int& width, int& height) = 0;
+	virtual void SetWindowResizeCallback(void (*callback)()) = 0;
 	
-	bool IsOpen() { return bIsOpen; };
+	bool IsOpen() const { return IsAppOpen; };
 
 	static Application* GetInstance();
 
@@ -21,5 +23,5 @@ protected:
 	int ResolutionY = 720;
 	int WindowPositionX = 0;
 	int WindowPositionY = 0;
-	bool bIsOpen = true;
+	bool IsAppOpen = true;
 };

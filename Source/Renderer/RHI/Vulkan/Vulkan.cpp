@@ -25,10 +25,9 @@ Vulkan::Vulkan()
 	CreateSurface();
 	PickPhysicalDevice();
 	CreateLogicalDevice();
-	CreateSwapChain();
-	CreateImageViews();
+	ResizeSwapChains();
 	CreateCommandPool();
-	CreateCommandBuffer();
+	CreateCommandBuffers();
 }
 
 Vulkan::~Vulkan()
@@ -257,68 +256,87 @@ void Vulkan::CreateLogicalDevice()
 	GraphicsQueue = vk::raii::Queue(LogicalDevice, QueueIndex, 0);
 }
 
-void Vulkan::CreateSwapChain()
+bool Vulkan::CreateSwapChain()
 {
-	vk::SurfaceCapabilitiesKHR surfaceCapabilities = PhysicalDevice.getSurfaceCapabilitiesKHR(*Surface);
-	SwapChainExtent                                = ChooseSwapExtent(surfaceCapabilities);
-	uint32_t minImageCount                         = ChooseSwapMinImageCount(surfaceCapabilities);
+	const auto surfaceCapabilities = PhysicalDevice.getSurfaceCapabilitiesKHR(*Surface);
+	const auto extent = ChooseSwapExtent(surfaceCapabilities);
+	if (extent.width == 0 || extent.height == 0)
+	{
+		return false;
+	}
 
-	std::vector<vk::SurfaceFormatKHR> availableFormats = PhysicalDevice.getSurfaceFormatsKHR(*Surface);
-	SwapChainSurfaceFormat                             = ChooseSwapSurfaceFormat(availableFormats);
-	
-	std::vector<vk::PresentModeKHR> availablePresentModes = PhysicalDevice.getSurfacePresentModesKHR(*Surface);
+	const auto surfaceFormat = ChooseSwapSurfaceFormat(PhysicalDevice.getSurfaceFormatsKHR(*Surface));
+	const auto presentMode = ChooseSwapPresentMode(PhysicalDevice.getSurfacePresentModesKHR(*Surface));
 	vk::SwapchainCreateInfoKHR swapChainCreateInfo{
 		.surface          = *Surface,
-		.minImageCount    = minImageCount,
-		.imageFormat      = SwapChainSurfaceFormat.format,
-		.imageColorSpace  = SwapChainSurfaceFormat.colorSpace,
-		.imageExtent      = SwapChainExtent,
+		.minImageCount    = ChooseSwapMinImageCount(surfaceCapabilities),
+		.imageFormat      = surfaceFormat.format,
+		.imageColorSpace  = surfaceFormat.colorSpace,
+		.imageExtent      = extent,
 		.imageArrayLayers = 1,
 		.imageUsage       = vk::ImageUsageFlagBits::eColorAttachment,
 		.imageSharingMode = vk::SharingMode::eExclusive,
 		.preTransform     = surfaceCapabilities.currentTransform,
 		.compositeAlpha   = vk::CompositeAlphaFlagBitsKHR::eOpaque,
-		.presentMode      = ChooseSwapPresentMode(availablePresentModes),
+		.presentMode      = presentMode,
 		.clipped          = true,
-		.oldSwapchain     = nullptr, // TODO: resizing
+		.oldSwapchain     = *SwapChain,
 	};
-	
-	RHITextureDesc desc;
-	desc.Dimension = {SwapChainExtent.width, SwapChainExtent.height};
-	
-	SwapChain = vk::raii::SwapchainKHR(LogicalDevice, swapChainCreateInfo);
-	std::vector<vk::Image> swapChainImages = SwapChain.getImages();
-	SwapChainImages.reserve(swapChainImages.size());
-	for (vk::Image& vkImages : swapChainImages)
+
+	if (*SwapChain)
 	{
-		SwapChainImages.emplace_back(vkImages, desc);
+		LogicalDevice.waitIdle();
 	}
-}
 
-void Vulkan::CreateImageViews()
-{
-	assert(SwapChainImageViews.empty());
-
-	vk::ImageViewCreateInfo imageViewCreateInfo{ 
-		.viewType         = vk::ImageViewType::e2D,
-		.format           = SwapChainSurfaceFormat.format,
-		.subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1} 
-	};
-	imageViewCreateInfo.components = {
-		vk::ComponentSwizzle::eIdentity, 
-		vk::ComponentSwizzle::eIdentity, 
-		vk::ComponentSwizzle::eIdentity, 
-		vk::ComponentSwizzle::eIdentity
-	};
-	imageViewCreateInfo.subresourceRange = {
-		.aspectMask = vk::ImageAspectFlagBits::eColor, 
-		.levelCount = 1u, 
-		.layerCount = 1u
-	};
-	for (auto &image : SwapChainImages)
+	try
 	{
-		imageViewCreateInfo.image = image.GetImage();
-		SwapChainImageViews.emplace_back( LogicalDevice, imageViewCreateInfo );
+		vk::raii::SwapchainKHR newSwapChain(LogicalDevice, swapChainCreateInfo);
+		const auto images = newSwapChain.getImages();
+		std::vector<VulkanTexture> textures;
+		std::vector<vk::raii::ImageView> imageViews;
+		std::vector<vk::raii::Semaphore> renderFinishedSemaphores;
+		textures.reserve(images.size());
+		imageViews.reserve(images.size());
+		renderFinishedSemaphores.reserve(images.size());
+
+		RHITextureDesc desc;
+		desc.Dimension = {extent.width, extent.height};
+		vk::ImageViewCreateInfo imageViewCreateInfo{
+			.viewType = vk::ImageViewType::e2D,
+			.format = surfaceFormat.format,
+			.subresourceRange = {
+				.aspectMask = vk::ImageAspectFlagBits::eColor,
+				.levelCount = 1,
+				.layerCount = 1
+			}
+		};
+		for (const auto image : images)
+		{
+			textures.emplace_back(image, desc);
+			imageViewCreateInfo.image = image;
+			imageViews.emplace_back(LogicalDevice, imageViewCreateInfo);
+			renderFinishedSemaphores.emplace_back(LogicalDevice, vk::SemaphoreCreateInfo{});
+		}
+
+		SwapChainImageViews = std::move(imageViews);
+		SwapChainImages = std::move(textures);
+		SwapChain = std::move(newSwapChain);
+		RenderFinishedSemaphores = std::move(renderFinishedSemaphores);
+		SwapChainExtent = extent;
+		SwapChainSurfaceFormat = surfaceFormat;
+		return true;
+	}
+	catch (const std::exception& error)
+	{
+		// vkCreateSwapchainKHR retires oldSwapchain even if creation fails.
+		CleanUpSwapChains();
+		FramebufferResized = true;
+		const std::string message = "Vulkan swapchain creation failed for " + std::to_string(extent.width) +
+			"x" + std::to_string(extent.height) + ": " + error.what();
+#if PLATFORM_WINDOWS
+		OutputDebugStringA((message + "\n").c_str());
+#endif
+		throw std::runtime_error(message);
 	}
 }
 
@@ -341,7 +359,8 @@ RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode
 
 RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
 {
-	auto found = GraphicsPipelines.find(desc.Name);
+	const std::string cacheKey = desc.Name + '/' + vk::to_string(SwapChainSurfaceFormat.format);
+	auto found = GraphicsPipelines.find(cacheKey);
 	if (found != GraphicsPipelines.end())
 	{
 		return found->second;
@@ -450,7 +469,7 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
 	//vk::raii::Pipeline graphicsPipeline = vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
 	VulkanGraphicsPipeline* graphicsPipeline = new VulkanGraphicsPipeline(vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>()));
 	
-	GraphicsPipelines[desc.Name] = graphicsPipeline;
+	GraphicsPipelines[cacheKey] = graphicsPipeline;
 	
 	return graphicsPipeline;
 }
@@ -464,15 +483,19 @@ void Vulkan::CreateCommandPool()
 	CommandPool = vk::raii::CommandPool(LogicalDevice, poolInfo);
 }
 
-void Vulkan::CreateCommandBuffer()
+void Vulkan::CreateCommandBuffers()
 {
 	vk::CommandBufferAllocateInfo allocInfo{
 		.commandPool = CommandPool, 
 		.level = vk::CommandBufferLevel::ePrimary, 
-		.commandBufferCount = 1u
+		.commandBufferCount = MAX_FRAMES_IN_FLIGHT
 	};
-
-	CommandBuffer = new VulkanCommandBuffer(std::move(vk::raii::CommandBuffers(LogicalDevice, allocInfo).front()));
+	vk::raii::CommandBuffers commandBuffers = vk::raii::CommandBuffers( LogicalDevice, allocInfo );
+	CommandBuffers.reserve(commandBuffers.size());
+	for (vk::raii::CommandBuffer& commandBuffer : commandBuffers)
+	{
+		CommandBuffers.emplace_back(new VulkanCommandBuffer(std::move(commandBuffer)));
+	}
 }
 
 RHISemaphore* Vulkan::CreateSemaphore()
@@ -485,28 +508,13 @@ RHIFence* Vulkan::CreateFence()
 	return new VulkanFence(vk::raii::Fence(LogicalDevice, {.flags = vk::FenceCreateFlagBits::eSignaled}), LogicalDevice);
 }
 
-void Vulkan::Submit(RHICommandBuffer* commandBuffer)
-{
-	/*GraphicsQueue.waitIdle();
-	VulkanCommandBuffer* vulkanCommandBuffer = static_cast<VulkanCommandBuffer*>(commandBuffer);
-	vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
-	const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
-									  .pWaitSemaphores      = &*presentCompleteSemaphore,
-									  .pWaitDstStageMask    = &waitDestinationStageMask,
-									  .commandBufferCount   = 1,
-									  .pCommandBuffers      = &*commandBuffer,
-									  .signalSemaphoreCount = 1,
-									  .pSignalSemaphores    = &*renderFinishedSemaphore};
-	GraphicsQueue.submit(*(vulkanCommandBuffer->GetCommandBuffer()));*/
-}
-
 void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
-	RHISemaphore* RenderFinishedSemaphore, RHIFence* DrawFence, const uint32& SwapChainIndex)
+	RHIFence* DrawFence, const uint32& SwapChainIndex)
 {
 	GraphicsQueue.waitIdle();
 	VulkanCommandBuffer* vulkanCommandBuffer = static_cast<VulkanCommandBuffer*>(commandBuffer);
 	VulkanSemaphore* vulkanPresentCompleteSemaphore = static_cast<VulkanSemaphore*>(PresentCompleteSemaphore);
-	VulkanSemaphore* vulkanRenderFinishedSemaphore = static_cast<VulkanSemaphore*>(RenderFinishedSemaphore);
+	const auto& renderFinishedSemaphore = *RenderFinishedSemaphores[SwapChainIndex];
 	VulkanFence* vulkanDrawFence = static_cast<VulkanFence*>(DrawFence);
 	vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
 	const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
@@ -515,17 +523,43 @@ void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentComple
 									  .commandBufferCount   = 1,
 									  .pCommandBuffers      = &*vulkanCommandBuffer->GetCommandBuffer(),
 									  .signalSemaphoreCount = 1,
-									  .pSignalSemaphores    = &*vulkanRenderFinishedSemaphore->GetSemaphore()};
+									  .pSignalSemaphores    = &renderFinishedSemaphore};
 	GraphicsQueue.submit(submitInfo, *vulkanDrawFence->GetFence());
 	
 	const vk::PresentInfoKHR presentInfoKHR{
 		.waitSemaphoreCount = 1,
-		.pWaitSemaphores    = &*vulkanRenderFinishedSemaphore->GetSemaphore(),
+		.pWaitSemaphores    = &renderFinishedSemaphore,
 		.swapchainCount     = 1,
 		.pSwapchains        = &*SwapChain,
 		.pImageIndices      = &SwapChainIndex};
 	
-	auto result = GraphicsQueue.presentKHR(presentInfoKHR);
+	const auto result = GraphicsQueue.presentKHR(presentInfoKHR);
+	if (result == vk::Result::eSuboptimalKHR || result == vk::Result::eErrorOutOfDateKHR)
+	{
+		FramebufferResized = true;
+	}
+}
+
+void Vulkan::ResizeSwapChains()
+{
+	FramebufferResized = false;
+	if (!CreateSwapChain())
+	{
+		FramebufferResized = true;
+	}
+}
+
+void Vulkan::CleanUpSwapChains()
+{
+	SwapChainImageViews.clear();
+	SwapChainImages.clear();
+	SwapChain = nullptr;
+	RenderFinishedSemaphores.clear();
+}
+
+void Vulkan::CleanUp()
+{
+	CleanUpSwapChains();
 }
 
 vk::SurfaceFormatKHR Vulkan::ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const &availableFormats)
@@ -552,6 +586,13 @@ vk::PresentModeKHR Vulkan::ChooseSwapPresentMode(std::vector<vk::PresentModeKHR>
 
 vk::Extent2D Vulkan::ChooseSwapExtent(vk::SurfaceCapabilitiesKHR const &capabilities)
 {
+	int width, height;
+	Application::GetInstance()->GetFramebufferSize(width, height);
+	if (width <= 0 || height <= 0)
+	{
+		return {};
+	}
+
 	// currentExtent is only set to the special "undefined" value described above
 	// when the window manager lets us choose the extent ourselves; any other value
 	// means the surface already dictates a fixed extent that we must use as-is.
@@ -560,9 +601,6 @@ vk::Extent2D Vulkan::ChooseSwapExtent(vk::SurfaceCapabilitiesKHR const &capabili
 		return capabilities.currentExtent;
 	}
 	
-	int width, height;
-	Application::GetInstance()->GetFramebufferSize(width, height);
-
 	return {
 		std::clamp<uint32_t>(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
 		std::clamp<uint32_t>(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height)
@@ -584,22 +622,36 @@ Vulkan* Vulkan::GetInstance()
 	return static_cast<Vulkan*>(RHI::GetInstance());
 }
 
-RHICommandBuffer* Vulkan::GetCommandBuffer()
+RHICommandBuffer* Vulkan::GetCommandBuffer(uint32 frameIndex)
 {
-	return CommandBuffer;
+	return CommandBuffers[frameIndex];
 }
 
-uint32 Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)
+std::optional<uint32> Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)
 {
-	VulkanSemaphore* vulkanSemaphore = static_cast<VulkanSemaphore*>(semaphore);
-	auto [result, imageIndex] = SwapChain.acquireNextImage(UINT64_MAX, *vulkanSemaphore->GetSemaphore(), nullptr);
-	if (result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR)
+	if (FramebufferResized)
 	{
-		return imageIndex;
+		ResizeSwapChains();
+		if (FramebufferResized)
+		{
+			return std::nullopt;
+		}
 	}
-	else
+
+	VulkanSemaphore* vulkanSemaphore = static_cast<VulkanSemaphore*>(semaphore);
+	const auto [result, imageIndex] = SwapChain.acquireNextImage(UINT64_MAX, *vulkanSemaphore->GetSemaphore(), nullptr);
+	switch (result)
 	{
-		throw std::runtime_error("Vulkan::GetNextSwapChainTexture - failed to get next swap chain index");
+	case vk::Result::eSuccess:
+		return imageIndex;
+	case vk::Result::eSuboptimalKHR:
+		FramebufferResized = true;
+		return imageIndex;
+	case vk::Result::eErrorOutOfDateKHR:
+		FramebufferResized = true;
+		return std::nullopt;
+	default:
+		throw std::runtime_error("vkAcquireNextImageKHR returned " + vk::to_string(result));
 	}
 }
 

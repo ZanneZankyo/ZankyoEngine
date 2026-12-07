@@ -58,7 +58,7 @@ void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget, uint32 swapCh
         .loadOp      = vk::AttachmentLoadOp::eClear,
         .storeOp     = vk::AttachmentStoreOp::eStore,
         .clearValue  = clearValue};
-    vk::Extent2D extent = {renderTarget->GetDesc().Dimension.X, renderTarget->GetDesc().Dimension.Y};
+    vk::Extent2D extent = {renderTarget->GetDesc().Dimension.x, renderTarget->GetDesc().Dimension.y};
     vk::RenderingInfo renderingInfo = {
         .renderArea           = {
             .offset = {0, 0}, 
@@ -84,12 +84,12 @@ void VulkanCommandBuffer::BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipe
 
 void VulkanCommandBuffer::SetViewPort(const AABB2f& rect, float nearPlane, float farPlane)
 {
-    CommandBuffer.setViewport(0, vk::Viewport(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Max.Y, nearPlane, farPlane));
+    CommandBuffer.setViewport(0, vk::Viewport(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y, nearPlane, farPlane));
 }
 
 void VulkanCommandBuffer::SetScissor(const AABB2i& rect)
 {
-    CommandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(rect.Min.X, rect.Min.Y), vk::Extent2D(rect.Max.X - rect.Min.X, rect.Max.Y - rect.Min.Y)));
+    CommandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(rect.Min.x, rect.Min.y), vk::Extent2D(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y)));
 }
 
 void VulkanCommandBuffer::Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId)

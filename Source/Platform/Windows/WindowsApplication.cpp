@@ -45,8 +45,34 @@ void WindowsApplication::Run(ApplicationEntryPoint gameEntryPoint)
 
 void WindowsApplication::GetFramebufferSize(int& width, int& height)
 {
-	width = ResolutionX;
-	height = ResolutionY;
+	RECT clientRect{};
+	if (IsIconic(WindowHandle) || !GetClientRect(WindowHandle, &clientRect))
+	{
+		width = 0;
+		height = 0;
+		return;
+	}
+	width = clientRect.right - clientRect.left;
+	height = clientRect.bottom - clientRect.top;
+}
+
+void WindowsApplication::RunMessagePump()
+{
+	MSG queuedMessage;
+	while (true)
+	{
+		const BOOL wasMessagePresent = PeekMessage(&queuedMessage, NULL, 0, 0, PM_REMOVE);
+		if (!wasMessagePresent)
+			break;
+
+		TranslateMessage(&queuedMessage);
+		DispatchMessage(&queuedMessage);
+	}
+}
+
+void WindowsApplication::SetWindowResizeCallback(void(* callback)())
+{
+	WindowResizeCallback = callback;
 }
 
 void WindowsApplication::OpenWindow()
@@ -115,6 +141,91 @@ void WindowsApplication::OpenWindow()
 	SetCursor(cursor);
 }
 
-void WindowsApplication::ProcessMessages(HWND windowHandle, UINT wmMessageCode, WPARAM wParam, LPARAM lParam)
+void WindowsApplication::ResizeWindow(int width, int height)
 {
+	ResolutionX = width;
+	ResolutionY = height;
+	if (auto* rhi = RHI::GetInstance())
+	{
+		rhi->FramebufferResized = true;
+	}
+}
+
+void WindowsApplication::ProcessMessages(HWND, UINT wmMessageCode, WPARAM wParam, LPARAM lParam)
+{
+	unsigned char asKey = (unsigned char)wParam;
+	switch (wmMessageCode)
+	{
+
+	case WM_CLOSE:
+	case WM_DESTROY:
+	case WM_QUIT:
+		Close();
+		break;
+	case WM_SIZE:
+		ResizeWindow(LOWORD(lParam), HIWORD(lParam));
+		break;
+/*
+	case WM_KEYDOWN:
+		InputSystem::RegisterKeyDown(asKey);
+		break;
+	case WM_KEYUP:
+		InputSystem::RegisterKeyUp(asKey);
+		break;
+	case WM_CHAR:
+		InputSystem::RegisterKeyChar(asKey);
+		break;
+
+	case WM_LBUTTONDOWN:
+		InputSystem::RegisterKeyDown(KEYCODE_LMB);
+		break;
+	case WM_LBUTTONUP:
+		InputSystem::RegisterKeyUp(KEYCODE_LMB);
+		break;
+
+	case WM_RBUTTONDOWN:
+		InputSystem::RegisterKeyDown(KEYCODE_RMB);
+		break;
+	case WM_RBUTTONUP:
+		InputSystem::RegisterKeyUp(KEYCODE_RMB);
+		break;
+
+	case WM_MBUTTONDOWN:
+		InputSystem::RegisterKeyDown(KEYCODE_MMB);
+		break;
+	case WM_MBUTTONUP:
+		InputSystem::RegisterKeyUp(KEYCODE_MMB);
+		break;
+	case WM_SETFOCUS:
+		InputSystem::OnGainFocus();
+		if(e_getFocus != nullptr)
+			e_getFocus();
+		break;
+
+	case WM_KILLFOCUS:
+		InputSystem::OnLostFocus();
+		if(e_lostFocus != nullptr)
+			e_lostFocus();
+		break;
+	
+		
+
+	case WM_MOUSEWHEEL:
+		{
+			short wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam);
+			if (wheelDelta > 0)
+				InputSystem::RegisterKeyDown(KEYCODE_WHEEL_UP);
+			else if (wheelDelta < 0)
+				InputSystem::RegisterKeyDown(KEYCODE_WHEEL_DOWN);
+			break;
+		}*/
+	default:
+		break;
+
+	}
+}
+
+void WindowsApplication::Close()
+{
+	IsAppOpen = false;
 }

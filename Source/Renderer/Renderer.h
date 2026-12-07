@@ -15,7 +15,7 @@ public:
     
     static Renderer* GetInstance();
 private:
-    UniquePtr<RHISemaphore> PresentCompleteSemaphore;
-    std::vector<UniquePtr<RHISemaphore>> RenderFinishedSemaphores;
-    UniquePtr<RHIFence> DrawFence;
+    std::vector<UniquePtr<RHISemaphore>> PresentCompleteSemaphores;
+    std::vector<UniquePtr<RHIFence>> InFlightFences;
+    uint32 FrameIndex = 0;
 };

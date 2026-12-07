@@ -20,17 +20,18 @@ public:
     bool IsDeviceSuitable(vk::raii::PhysicalDevice const& physicalDevice) const;
     void PickPhysicalDevice();
     void CreateLogicalDevice();
-    void CreateSwapChain();
-    void CreateImageViews();
+    bool CreateSwapChain();
     RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType) override;
     RHIGraphicsPipeline* CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) override;
     void CreateCommandPool();
-    void CreateCommandBuffer();
+    void CreateCommandBuffers();
     RHISemaphore* CreateSemaphore() override;
     RHIFence* CreateFence() override;
-    void Submit(RHICommandBuffer* commandBuffer) override;
     void Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
-        RHISemaphore* RenderFinishedSemaphore, RHIFence* DrawFence, const uint32& SwapChainIndex) override;
+        RHIFence* DrawFence, const uint32& SwapChainIndex) override;
+    void ResizeSwapChains() override;
+    void CleanUpSwapChains();
+    void CleanUp();
 
     static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats);
     static vk::PresentModeKHR ChooseSwapPresentMode(std::vector<vk::PresentModeKHR> const& availablePresentModes);
@@ -40,11 +41,11 @@ public:
     static Vulkan* GetInstance();
     
     vk::raii::Device& GetLogicalDevice() { return LogicalDevice; };
-    RHICommandBuffer* GetCommandBuffer() override;
+    RHICommandBuffer* GetCommandBuffer(uint32 frameIndex) override;
     size_t GetSwapChainTextureCount() override { return SwapChainImages.size(); };
-    RHITexture* GetSwapChainTexture(int index) override { return &SwapChainImages[index]; }
+    RHITexture* GetSwapChainTexture(uint32 index) override { return &SwapChainImages[index]; }
     vk::raii::ImageView& GetSwapChainView(uint32 index) { return SwapChainImageViews[index]; }
-    uint32 GetNextSwapChainTexture(RHISemaphore* semaphore) override;
+    std::optional<uint32> GetNextSwapChainTexture(RHISemaphore* semaphore) override;
 
     RHIOutput* CreateRHIOutput();
     
@@ -62,8 +63,10 @@ private:
     vk::raii::SwapchainKHR SwapChain = nullptr;
     std::vector<VulkanTexture> SwapChainImages;
     std::vector<vk::raii::ImageView> SwapChainImageViews;
+    std::vector<vk::raii::Semaphore> RenderFinishedSemaphores;
     vk::raii::CommandPool CommandPool = nullptr;
     VulkanCommandBuffer* CommandBuffer = nullptr;
+    std::vector<VulkanCommandBuffer*> CommandBuffers;
     
     std::vector<const char *> requiredDeviceExtension = { vk::KHRSwapchainExtensionName };
 };

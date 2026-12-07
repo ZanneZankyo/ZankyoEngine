@@ -22,6 +22,7 @@ struct Matrix3f
 
 		float m[9];
 	};
+	Matrix3f() : i(), j(), k() {}
 };
 
 struct Matrix4f
@@ -46,4 +47,5 @@ struct Matrix4f
 
 		float m[16];
 	};
+	Matrix4f() : i(), j(), k(), t() {}
 };

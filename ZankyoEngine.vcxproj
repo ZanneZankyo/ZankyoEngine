@@ -42,19 +42,19 @@
     <ClInclude Include="Source\Renderer\RHI\RHI.h" />
     <ClInclude Include="Source\Renderer\RHI\RHICommandBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIGraphicsPipeline.h" />
-    <ClInclude Include="Source\Renderer\RHI\RHIOutput.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIShaderModule.h" />
     <ClInclude Include="Source\Renderer\RHI\RHITexture.h" />
     <ClInclude Include="Source\Renderer\RHI\RHITypes.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHIVertexInput.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanIncludes.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\Vulkan.h" />
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanOutput.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanSync.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTexture.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTypes.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanVertexInput.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Engine\File.cpp" />
@@ -70,13 +70,15 @@
     <ClCompile Include="Source\Renderer\RHI\Vulkan\Vulkan.cpp" />
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.cpp" />
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.cpp" />
-    <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanOutput.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Shader\" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Triangle.slang" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Shaders\InstancedMeshes.slang" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
@@ -133,26 +135,26 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
-    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
-    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
-    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
-    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
