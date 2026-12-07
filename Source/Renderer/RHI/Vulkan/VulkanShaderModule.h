@@ -23,7 +23,7 @@ public:
         : VulkanShaderModule(device, createInfo)
     {}
     
-    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainVS")
+    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainVS") const
     {
         vk::PipelineShaderStageCreateInfo vertexShaderStageInfo{
             .stage = vk::ShaderStageFlagBits::eVertex,
@@ -41,10 +41,28 @@ public:
         : VulkanShaderModule(device, createInfo)
     {}
     
-    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainPS")
+    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainPS") const
     {
         vk::PipelineShaderStageCreateInfo vertexShaderStageInfo{
             .stage = vk::ShaderStageFlagBits::eFragment,
+            .module = ShaderModule,
+            .pName = shaderEntryPoint
+        };
+        return vertexShaderStageInfo;
+    }
+};
+
+class VulkanComputeShaderShaderModule : public VulkanShaderModule
+{
+public:
+    VulkanComputeShaderShaderModule(const vk::raii::Device& device, const vk::ShaderModuleCreateInfo& createInfo)
+        : VulkanShaderModule(device, createInfo)
+    {}
+    
+    vk::PipelineShaderStageCreateInfo GetShaderStageCreateInfo(const char* shaderEntryPoint = "MainCS") const
+    {
+        vk::PipelineShaderStageCreateInfo vertexShaderStageInfo{
+            .stage = vk::ShaderStageFlagBits::eCompute,
             .module = ShaderModule,
             .pName = shaderEntryPoint
         };

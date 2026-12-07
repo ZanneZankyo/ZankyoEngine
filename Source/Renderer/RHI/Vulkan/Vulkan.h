@@ -22,7 +22,7 @@ public:
     void CreateLogicalDevice();
     void CreateSwapChain();
     void CreateImageViews();
-    RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode) override;
+    RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType) override;
     RHIGraphicsPipeline* CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) override;
     void CreateCommandPool();
     void CreateCommandBuffer();

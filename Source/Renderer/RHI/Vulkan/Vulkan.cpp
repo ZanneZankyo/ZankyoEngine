@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <map>
+#include <stdexcept>
 
 #include "VulkanCommandBuffer.h"
 #include "VulkanGraphicsPipeline.h"
@@ -105,8 +106,7 @@ void Vulkan::CreateRHIInstance()
 void Vulkan::CreateSurface()
 {
 #if PLATFORM_WINDOWS
-	WindowsApplication* windowsApplication = static_cast<WindowsApplication*>(Application::GetInstance());
-	if (windowsApplication)
+	if (WindowsApplication* windowsApplication = static_cast<WindowsApplication*>(Application::GetInstance()))
 	{
 		vk::Win32SurfaceCreateInfoKHR createInfo{
 			.hinstance = GetModuleHandle(nullptr),
@@ -144,8 +144,10 @@ bool Vulkan::IsDeviceSuitable(vk::raii::PhysicalDevice const &physicalDevice) co
 		                                                                     vk::PhysicalDeviceVulkan11Features,
 		                                                                     vk::PhysicalDeviceVulkan13Features,
 		                                                                     vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>();
+		const auto& vulkan13Features = features.get<vk::PhysicalDeviceVulkan13Features>();
 		bool supportsRequiredFeatures = features.template get<vk::PhysicalDeviceVulkan11Features>().shaderDrawParameters &&
-		                                features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
+		                                vulkan13Features.synchronization2 &&
+		                                vulkan13Features.dynamicRendering &&
 		                                features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
 
 		// Return true if the physicalDevice meets all the criteria
@@ -231,7 +233,7 @@ void Vulkan::CreateLogicalDevice()
 	    featureChain = {
 	        {},                                    // vk::PhysicalDeviceFeatures2
 	        {.shaderDrawParameters = true},        // vk::PhysicalDeviceVulkan11Features
-	        {.dynamicRendering = true},            // vk::PhysicalDeviceVulkan13Features
+	        {.synchronization2 = true, .dynamicRendering = true}, // vk::PhysicalDeviceVulkan13Features
 	        {.extendedDynamicState = true}         // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
 	    };
 
@@ -320,14 +322,21 @@ void Vulkan::CreateImageViews()
 	}
 }
 
-RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode)
+RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType)
 {
 	vk::ShaderModuleCreateInfo createInfo{
 		.codeSize = spvByteCode.size() * sizeof(char), 
 		.pCode = reinterpret_cast<const uint32_t*>(spvByteCode.data())
 	};
-	VulkanShaderModule* ShaderModule = new VulkanShaderModule(LogicalDevice, createInfo);
-	return ShaderModule;
+	switch (shaderType) {
+	case RHIShaderType::Vertex:
+		return new VulkanVertexShaderShaderModule(LogicalDevice, createInfo);
+	case RHIShaderType::Pixel:
+		return new VulkanPixelShaderShaderModule(LogicalDevice, createInfo);
+	case RHIShaderType::Compute:
+		return new VulkanComputeShaderShaderModule(LogicalDevice, createInfo);
+	}
+	throw std::invalid_argument("Vulkan::CreateShaderModule - invalid shader type");
 }
 
 RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
@@ -415,7 +424,7 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
 	}
 	if (psModule)
 	{
-		shaderStages.push_back(vsModule->GetShaderStageCreateInfo());
+		shaderStages.push_back(psModule->GetShaderStageCreateInfo());
 	}
 	
 	vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
@@ -584,7 +593,7 @@ uint32 Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)
 {
 	VulkanSemaphore* vulkanSemaphore = static_cast<VulkanSemaphore*>(semaphore);
 	auto [result, imageIndex] = SwapChain.acquireNextImage(UINT64_MAX, *vulkanSemaphore->GetSemaphore(), nullptr);
-	if (result == vk::Result::eSuccess)
+	if (result == vk::Result::eSuccess || result == vk::Result::eSuboptimalKHR)
 	{
 		return imageIndex;
 	}

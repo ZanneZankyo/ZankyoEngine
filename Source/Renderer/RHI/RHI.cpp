@@ -48,7 +48,7 @@ RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath, const RHIShad
     else
     {
         auto byteCode = File::ReadFileToBuffer(spvFilePath);
-        RHIShaderModule* shaderModule = CreateShaderModule(byteCode);
+        RHIShaderModule* shaderModule = CreateShaderModule(byteCode, shaderType);
         (*shaderLibrary)[spvFilePath] = shaderModule;
         shaderModule->spvFilePath = spvFilePath;
         return shaderModule;

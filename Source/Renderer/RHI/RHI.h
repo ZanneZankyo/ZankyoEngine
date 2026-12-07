@@ -21,7 +21,7 @@ public:
     
     virtual RHIOutput* CreateRHIOutput() = 0;
     virtual RHIShaderModule* CreateShaderModule(std::string& spvFilePath, const RHIShaderType shaderType);
-    virtual RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode) = 0;
+    virtual RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType) = 0;
     virtual RHIGraphicsPipeline* CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) = 0;
     virtual RHICommandBuffer* GetCommandBuffer() = 0;
     virtual size_t GetSwapChainTextureCount() = 0;

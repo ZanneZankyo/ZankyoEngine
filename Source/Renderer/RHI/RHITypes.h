@@ -99,7 +99,7 @@ struct RHIDynamicStates
     float Far = 1.f;
     bool EnableBlend = false;
     RHIBlendStates BlendStates;
-    RHIColorMask ColorWriteMask;
+    RHIColorMask ColorWriteMask = BlendStates.ColorWriteMask;
 };
 
 struct RHIGraphicsPipelineDesc
@@ -122,18 +122,19 @@ enum class RHIImageLayout : uint8
 
 enum class RHIAccessMask : uint8
 {
-    None,
-    ColorAttachmentWrite,
-    ColorAttachmentRead,
-    DepthStencilAttachmentWrite,
-    DepthStencilAttachmentRead,
+    None = 0,
+    ColorAttachmentWrite = 1 << 0,
+    ColorAttachmentRead = 1 << 1,
+    DepthStencilAttachmentWrite = 1 << 2,
+    DepthStencilAttachmentRead = 1 << 3,
 };
 MAKE_ENUM_FLAGS(RHIAccessMask);
 
 enum class RHIPipelineStateMask : uint8
 {
-    ColorAttachmentOutput,
-    BottomOfPipe,
+    None = 0,
+    ColorAttachmentOutput = 1 << 0,
+    BottomOfPipe = 1 << 1,
 };
 MAKE_ENUM_FLAGS(RHIPipelineStateMask);
 

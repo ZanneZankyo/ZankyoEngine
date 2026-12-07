@@ -27,7 +27,7 @@ void VulkanCommandBuffer::TransitionImageLayout(
         .srcStageMask        = ToVulkanType(srcStageMask),
         .srcAccessMask       = ToVulkanType(srcAccess),
         .dstStageMask        = ToVulkanType(dstStageMask),
-        .dstAccessMask       = ToVulkanType(srcAccess),
+        .dstAccessMask       = ToVulkanType(dstAccess),
         .oldLayout           = ToVulkanType(oldLayout),
         .newLayout           = ToVulkanType(newLayout),
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
