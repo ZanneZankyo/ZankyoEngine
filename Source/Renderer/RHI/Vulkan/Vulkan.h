@@ -1,9 +1,9 @@
 #pragma once
-#include "../RHI.h"
 
 #ifdef RHI_VULKAN
 
 #include "VulkanIncludes.h"
+#include "../RHI.h"
 #include "VulkanTexture.h"
 
 class RHIShaderModule;
@@ -26,6 +26,11 @@ public:
     RHIGraphicsPipeline* CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) override;
     void CreateCommandPool();
     void CreateCommandBuffer();
+    RHISemaphore* CreateSemaphore() override;
+    RHIFence* CreateFence() override;
+    void Submit(RHICommandBuffer* commandBuffer) override;
+    void Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
+        RHISemaphore* RenderFinishedSemaphore, RHIFence* DrawFence, const uint32& SwapChainIndex) override;
 
     static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats);
     static vk::PresentModeKHR ChooseSwapPresentMode(std::vector<vk::PresentModeKHR> const& availablePresentModes);
@@ -36,10 +41,13 @@ public:
     
     vk::raii::Device& GetLogicalDevice() { return LogicalDevice; };
     RHICommandBuffer* GetCommandBuffer() override;
-    int GetSwapChainTextureCount() override { return SwapChainImages.size(); };
+    size_t GetSwapChainTextureCount() override { return SwapChainImages.size(); };
     RHITexture* GetSwapChainTexture(int index) override { return &SwapChainImages[index]; }
+    vk::raii::ImageView& GetSwapChainView(uint32 index) { return SwapChainImageViews[index]; }
+    uint32 GetNextSwapChainTexture(RHISemaphore* semaphore) override;
 
     RHIOutput* CreateRHIOutput();
+    
 
 private:
     vk::raii::Context Context;

@@ -1,4 +1,8 @@
 #pragma once
+#include "EngineCore.h"
+
+class RHISemaphore;
+class RHIFence;
 
 class Renderer
 {
@@ -9,5 +13,9 @@ public:
     
     static Renderer* GetInstance();
 private:
-    int SwapChainIndex = 0;
+    uint32 SwapChainIndex = 0;
+    
+    UniquePtr<RHISemaphore> PresentCompleteSemaphore;
+    UniquePtr<RHISemaphore> RenderFinishedSemaphore;
+    UniquePtr<RHIFence> DrawFence;
 };

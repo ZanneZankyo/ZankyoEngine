@@ -104,8 +104,10 @@ struct RHIDynamicStates
 
 struct RHIGraphicsPipelineDesc
 {
+    std::string Name;
     RHIShaderModule* VertexShader = nullptr;
     RHIShaderModule* PixelShader = nullptr;
+    RHIShaderModule* ComputeShader = nullptr;
     RHIMultiSamplingMethod MultiSamplingMethod;
     RHIDynamicStates DynamicStates;
 };
@@ -135,7 +137,9 @@ enum class RHIPipelineStateMask : uint8
 };
 MAKE_ENUM_FLAGS(RHIPipelineStateMask);
 
-struct RHITransitionImageLayoutDesc
+enum class RHIShaderType : uint8
 {
-    
+    Vertex,
+    Pixel,
+    Compute
 };

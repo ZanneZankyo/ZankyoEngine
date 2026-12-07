@@ -1,5 +1,6 @@
 #include "VulkanCommandBuffer.h"
 
+#include "Vulkan.h"
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanTexture.h"
 #include "VulkanTypes.h"
@@ -47,15 +48,16 @@ void VulkanCommandBuffer::TransitionImageLayout(
     CommandBuffer.pipelineBarrier2(dependencyInfo);
 }
 
-void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget)
+void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex)
 {
-    vk::ClearValue              clearColor     = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
+    Vulkan* instance = static_cast<Vulkan*>(RHI::GetInstance());
+    vk::ClearValue clearValue = {{0.0f, 0.0f, 0.0f, 1.0f}};
     vk::RenderingAttachmentInfo attachmentInfo = {
-        .imageView   = renderTarget,
+        .imageView   = instance->GetSwapChainView(swapChainIndex),
         .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
         .loadOp      = vk::AttachmentLoadOp::eClear,
         .storeOp     = vk::AttachmentStoreOp::eStore,
-        .clearValue  = clearColor};
+        .clearValue  = clearValue};
     vk::Extent2D extent = {renderTarget->GetDesc().Dimension.X, renderTarget->GetDesc().Dimension.Y};
     vk::RenderingInfo renderingInfo = {
         .renderArea           = {

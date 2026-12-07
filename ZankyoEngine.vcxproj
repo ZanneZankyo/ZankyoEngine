@@ -24,11 +24,12 @@
     <ClInclude Include="Source\Engine\Input.h" />
     <ClInclude Include="Source\Engine\Macros.h" />
     <ClInclude Include="Source\Engine\Memory.h" />
+    <ClInclude Include="Source\Engine\Pointers.h" />
     <ClInclude Include="Source\Engine\Time.h" />
     <ClInclude Include="Source\Engine\Types.h" />
     <ClInclude Include="Source\Math\AABB.h" />
     <ClInclude Include="Source\Math\Color.h" />
-    <ClInclude Include="Source\Math\MathLibrary.h" />
+    <ClInclude Include="Source\Math\Math.h" />
     <ClInclude Include="Source\Math\Matrix.h" />
     <ClInclude Include="Source\Math\Vector.h" />
     <ClInclude Include="Source\EngineCore.h" />
@@ -51,6 +52,7 @@
     <ClInclude Include="Source\Renderer\RHI\Vulkan\Vulkan.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanOutput.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanShaderModule.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanSync.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTexture.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTypes.h" />
   </ItemGroup>
@@ -58,7 +60,7 @@
     <ClCompile Include="Source\Engine\File.cpp" />
     <ClCompile Include="Source\Engine\Memory.cpp" />
     <ClCompile Include="Source\Engine\Time.cpp" />
-    <ClCompile Include="Source\Math\MathLibrary.cpp" />
+    <ClCompile Include="Source\Math\Math.cpp" />
     <ClCompile Include="Source\Math\Vector.cpp" />
     <ClCompile Include="Source\Platform\Application.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsUtils.cpp" />
@@ -131,26 +133,26 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)Lib\$(Platform)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -219,6 +221,17 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">
+    <PostBuildEvent>
+      <Message>Compiling engine and game Slang shaders</Message>
+      <Command>call "$(ProjectDir)Tools\CompileShaders.bat" "$(ProjectDir)Shaders" "$(SolutionDir)$(SolutionName)\Shaders\Engine" || exit /b 1
+if exist "$(SolutionDir)Shaders\." (
+    call "$(ProjectDir)Tools\CompileShaders.bat" "$(SolutionDir)Shaders" "$(SolutionDir)$(SolutionName)\Shaders\Game" || exit /b 1
+) else if not exist "$(SolutionDir)$(SolutionName)\Shaders\Game\." (
+    mkdir "$(SolutionDir)$(SolutionName)\Shaders\Game" || exit /b 1
+)</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

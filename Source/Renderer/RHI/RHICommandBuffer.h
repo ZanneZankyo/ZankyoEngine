@@ -16,7 +16,7 @@ public:
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) = 0;
     //virtual void SetRenderTarget(RHITexture* texture);
-    virtual void BeginRendering(RHITexture* renderTarget) = 0;
+    virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex) = 0;
     virtual void EndRendering() = 0;
     virtual void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) = 0;
     virtual void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) = 0;

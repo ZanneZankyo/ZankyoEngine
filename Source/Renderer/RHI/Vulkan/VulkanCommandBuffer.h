@@ -19,13 +19,13 @@ public:
         RHIAccessMask srcAccess, RHIAccessMask dstAccess,
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) override;
-    void BeginRendering(RHITexture* texture) override;
+    void BeginRendering(RHITexture* texture, uint32 swapChainIndex) override;
     void EndRendering() override;
     void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) override;
     void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) override;
     void SetScissor(const AABB2i& rect) override;
     void Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId) override;
-
+    vk::raii::CommandBuffer& GetCommandBuffer() { return CommandBuffer; }
 private:
     vk::raii::CommandBuffer CommandBuffer;
 };

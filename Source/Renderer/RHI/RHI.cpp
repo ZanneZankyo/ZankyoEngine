@@ -24,10 +24,24 @@ RHI::~RHI()
     }
 }
 
-RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath)
+RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath, const RHIShaderType shaderType)
 {
-    auto found = ShaderModules.find(spvFilePath);
-    if (found != ShaderModules.end())
+    std::unordered_map<std::string, RHIShaderModule*>* shaderLibrary = nullptr;
+    switch (shaderType) {
+    case RHIShaderType::Vertex:
+        shaderLibrary = &VertexShaderModules;
+        break;
+    case RHIShaderType::Pixel:
+        shaderLibrary = &PixelShaderModules;
+        break;
+    case RHIShaderType::Compute:
+        shaderLibrary = &ComputeShaderModules;
+        break;
+    default:
+        throw std::runtime_error("RHI::CreateShaderModule - undefined shaderType!");
+    }
+    auto found = shaderLibrary->find(spvFilePath);
+    if (found != shaderLibrary->end())
     {
         return found->second;
     }
@@ -35,8 +49,8 @@ RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath)
     {
         auto byteCode = File::ReadFileToBuffer(spvFilePath);
         RHIShaderModule* shaderModule = CreateShaderModule(byteCode);
-        ShaderModules[spvFilePath] = shaderModule;
-        shaderModule->spvFilePath = std::move(spvFilePath);
+        (*shaderLibrary)[spvFilePath] = shaderModule;
+        shaderModule->spvFilePath = spvFilePath;
         return shaderModule;
     }
 }

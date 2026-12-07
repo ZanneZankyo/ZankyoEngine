@@ -13,7 +13,7 @@ struct Vector2f
 struct Vector3f
 {
 	Vector3f() : X(0.f), Y(0.f), Z(0.f) {}
-	Vector3f(float x, float y, float z) : X(x), Y(y), Z(z), {}
+	Vector3f(float x, float y, float z) : X(x), Y(y), Z(z) {}
 	float X;
 	float Y;
 	float Z;
@@ -49,7 +49,7 @@ struct Vector3i
 struct Vector2u
 {
 	Vector2u() : X(0), Y(0) {}
-	Vector2u(int x, int y) : X(x), Y(y) {}
+	Vector2u(uint32 x, uint32 y) : X(x), Y(y) {}
 	uint32 X;
 	uint32 Y;
 };

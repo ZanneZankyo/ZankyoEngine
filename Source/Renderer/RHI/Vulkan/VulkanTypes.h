@@ -2,6 +2,8 @@
 
 #ifdef RHI_VULKAN
 
+#include <array>
+
 #include "../RHITypes.h"
 #include "VulkanIncludes.h"
 #include "Math/Color.h"
@@ -141,7 +143,7 @@ inline vk::Bool32 ToVulkanType(const bool boolean)
 
 inline vk::ClearColorValue ToVulkanClearColorValue(const Color4f& color)
 {
-    return vk::ClearColorValue(color.R, color.G, color.B, color.A);
+    return {color.R, color.G, color.B, color.A};
 }
 
 inline vk::ImageLayout ToVulkanType(const RHIImageLayout layout)

@@ -9,6 +9,7 @@
 #include "VulkanCommandBuffer.h"
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanShaderModule.h"
+#include "VulkanSync.h"
 #include "VulkanTypes.h"
 #include "Engine/File.h"
 #include "Platform/Application.h"
@@ -34,7 +35,7 @@ Vulkan::~Vulkan()
 
 void Vulkan::CreateRHIInstance()
 {
-	constexpr vk::ApplicationInfo appInfo{
+	const vk::ApplicationInfo appInfo{
 		.pApplicationName   = ENGINE_NAME,
 		.applicationVersion = VK_MAKE_VERSION(1, 0, 0),
 		.pEngineName        = ENGINE_NAME,
@@ -283,16 +284,12 @@ void Vulkan::CreateSwapChain()
 	RHITextureDesc desc;
 	desc.Dimension = {SwapChainExtent.width, SwapChainExtent.height};
 	
-	SwapChain       = vk::raii::SwapchainKHR(LogicalDevice, swapChainCreateInfo);
+	SwapChain = vk::raii::SwapchainKHR(LogicalDevice, swapChainCreateInfo);
 	std::vector<vk::Image> swapChainImages = SwapChain.getImages();
 	SwapChainImages.reserve(swapChainImages.size());
 	for (vk::Image& vkImages : swapChainImages)
 	{
-		SwapChainImages.emplace_back(vkImages);
-	}
-	for (auto& vulkanTexture : SwapChainImages)
-	{
-		vulkanTexture.Desc = desc;
+		SwapChainImages.emplace_back(vkImages, desc);
 	}
 }
 
@@ -318,7 +315,7 @@ void Vulkan::CreateImageViews()
 	};
 	for (auto &image : SwapChainImages)
 	{
-		imageViewCreateInfo.image = image;
+		imageViewCreateInfo.image = image.GetImage();
 		SwapChainImageViews.emplace_back( LogicalDevice, imageViewCreateInfo );
 	}
 }
@@ -335,6 +332,12 @@ RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode
 
 RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
 {
+	auto found = GraphicsPipelines.find(desc.Name);
+	if (found != GraphicsPipelines.end())
+	{
+		return found->second;
+	}
+	
 	std::vector<vk::DynamicState> dynamicStates = {
 		vk::DynamicState::eViewport, 
 		vk::DynamicState::eScissor
@@ -417,7 +420,7 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
 	
 	vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
 		{
-			.stageCount          = shaderStages.size(),
+			.stageCount          = static_cast<uint32_t>(shaderStages.size()),
 			.pStages             = shaderStages.data(),
 			.pVertexInputState   = &vertexInputInfo,
 			.pInputAssemblyState = &inputAssembly,
@@ -437,6 +440,9 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
 	
 	//vk::raii::Pipeline graphicsPipeline = vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
 	VulkanGraphicsPipeline* graphicsPipeline = new VulkanGraphicsPipeline(vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>()));
+	
+	GraphicsPipelines[desc.Name] = graphicsPipeline;
+	
 	return graphicsPipeline;
 }
 
@@ -458,6 +464,59 @@ void Vulkan::CreateCommandBuffer()
 	};
 
 	CommandBuffer = new VulkanCommandBuffer(std::move(vk::raii::CommandBuffers(LogicalDevice, allocInfo).front()));
+}
+
+RHISemaphore* Vulkan::CreateSemaphore()
+{
+	return new VulkanSemaphore(vk::raii::Semaphore(LogicalDevice, vk::SemaphoreCreateInfo()), LogicalDevice);
+}
+
+RHIFence* Vulkan::CreateFence()
+{
+	return new VulkanFence(vk::raii::Fence(LogicalDevice, {.flags = vk::FenceCreateFlagBits::eSignaled}), LogicalDevice);
+}
+
+void Vulkan::Submit(RHICommandBuffer* commandBuffer)
+{
+	/*GraphicsQueue.waitIdle();
+	VulkanCommandBuffer* vulkanCommandBuffer = static_cast<VulkanCommandBuffer*>(commandBuffer);
+	vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
+	const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
+									  .pWaitSemaphores      = &*presentCompleteSemaphore,
+									  .pWaitDstStageMask    = &waitDestinationStageMask,
+									  .commandBufferCount   = 1,
+									  .pCommandBuffers      = &*commandBuffer,
+									  .signalSemaphoreCount = 1,
+									  .pSignalSemaphores    = &*renderFinishedSemaphore};
+	GraphicsQueue.submit(*(vulkanCommandBuffer->GetCommandBuffer()));*/
+}
+
+void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
+	RHISemaphore* RenderFinishedSemaphore, RHIFence* DrawFence, const uint32& SwapChainIndex)
+{
+	GraphicsQueue.waitIdle();
+	VulkanCommandBuffer* vulkanCommandBuffer = static_cast<VulkanCommandBuffer*>(commandBuffer);
+	VulkanSemaphore* vulkanPresentCompleteSemaphore = static_cast<VulkanSemaphore*>(PresentCompleteSemaphore);
+	VulkanSemaphore* vulkanRenderFinishedSemaphore = static_cast<VulkanSemaphore*>(RenderFinishedSemaphore);
+	VulkanFence* vulkanDrawFence = static_cast<VulkanFence*>(DrawFence);
+	vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
+	const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
+									  .pWaitSemaphores      = &*vulkanPresentCompleteSemaphore->GetSemaphore(),
+									  .pWaitDstStageMask    = &waitDestinationStageMask,
+									  .commandBufferCount   = 1,
+									  .pCommandBuffers      = &*vulkanCommandBuffer->GetCommandBuffer(),
+									  .signalSemaphoreCount = 1,
+									  .pSignalSemaphores    = &*vulkanRenderFinishedSemaphore->GetSemaphore()};
+	GraphicsQueue.submit(submitInfo, *vulkanDrawFence->GetFence());
+	
+	const vk::PresentInfoKHR presentInfoKHR{
+		.waitSemaphoreCount = 1,
+		.pWaitSemaphores    = &*vulkanRenderFinishedSemaphore->GetSemaphore(),
+		.swapchainCount     = 1,
+		.pSwapchains        = &*SwapChain,
+		.pImageIndices      = &SwapChainIndex};
+	
+	auto result = GraphicsQueue.presentKHR(presentInfoKHR);
 }
 
 vk::SurfaceFormatKHR Vulkan::ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const &availableFormats)
@@ -519,6 +578,20 @@ Vulkan* Vulkan::GetInstance()
 RHICommandBuffer* Vulkan::GetCommandBuffer()
 {
 	return CommandBuffer;
+}
+
+uint32 Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)
+{
+	VulkanSemaphore* vulkanSemaphore = static_cast<VulkanSemaphore*>(semaphore);
+	auto [result, imageIndex] = SwapChain.acquireNextImage(UINT64_MAX, *vulkanSemaphore->GetSemaphore(), nullptr);
+	if (result == vk::Result::eSuccess)
+	{
+		return imageIndex;
+	}
+	else
+	{
+		throw std::runtime_error("Vulkan::GetNextSwapChainTexture - failed to get next swap chain index");
+	}
 }
 
 RHIOutput* Vulkan::CreateRHIOutput()
