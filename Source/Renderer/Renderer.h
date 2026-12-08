@@ -5,6 +5,7 @@
 #include "RHI/RHI.h"
 #include <vector>
 
+class InstancedPrimitive;
 class Primitive;
 class RHICommandBuffer;
 class RHIBuffer;
@@ -23,7 +24,7 @@ public:
     void SetFullScreenView() const;
     void SubmitAndEndRender();
     void RegisterRenderCommand(RenderCommand&& renderCommand);
-    void DrawPrimitive(const Primitive& primitive);
+    void DrawPrimitiveInstanced(Primitive& primitive);
 
     static Renderer* GetInstance();
 private:

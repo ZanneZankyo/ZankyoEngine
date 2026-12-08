@@ -6,7 +6,7 @@
 
 #include <stdexcept>
 
-#include "Primitive.h"
+#include "InstancedPrimitive.h"
 
 namespace
 {
@@ -151,7 +151,7 @@ void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
     }
 }
 
-void Renderer::DrawPrimitive(const Primitive& primitive)
+void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
 {
     RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
     if (primitive.GraphicsPipeline && VertexBuffer)
@@ -163,6 +163,7 @@ void Renderer::DrawPrimitive(const Primitive& primitive)
             RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
             RHIBuffer* IndexBuffer = primitive.GetIndexBuffer();
             RHIBuffer* ColorBuffer = primitive.GetColorBuffer();
+            RHIBuffer* InstanceBuffer = primitive.GetInstanceBuffer();
             
             ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
             if (IndexBuffer)
@@ -173,16 +174,20 @@ void Renderer::DrawPrimitive(const Primitive& primitive)
             {
                 resources.ColorBufferIndex = ColorBuffer->GetBindlessIndex();
             }
+            if (InstanceBuffer)
+            {
+                resources.InstanceBufferIndex = InstanceBuffer->GetBindlessIndex();
+            }
                 
             commandBuffer.SetDrawResources(resources);
             if (IndexBuffer)
             {
                 commandBuffer.BindIndexBuffer(IndexBuffer);
-                commandBuffer.DrawIndexed(primitive.GetDrawVertexCount(), 1);
+                commandBuffer.DrawIndexed(primitive.GetVertexCount(), primitive.GetInstanceCount());
             }
             else
             {
-                commandBuffer.Draw(primitive.GetDrawVertexCount(), 1);
+                commandBuffer.Draw(primitive.GetVertexCount(), primitive.GetInstanceCount());
             }
         };
         

@@ -20,37 +20,31 @@ using float4x4 = Matrix4f;
 #define SLANG_PUBLIC
 #define SLANG_NAMESPACE_BEGIN namespace ShaderTypes {
 #define SLANG_NAMESPACE_END   }
-#define SLANG_DEFAULT_MINUS_ONE = ~uint{0}
+#define SLANG_DEFAULT_MAX = ~uint{0}
 #else
 
 #define SLANG_PUBLIC public
 #define SLANG_NAMESPACE_BEGIN
 #define SLANG_NAMESPACE_END
-#define SLANG_DEFAULT_MINUS_ONE
+#define SLANG_DEFAULT_MAX
 #endif
 
 SLANG_NAMESPACE_BEGIN
 
 SLANG_PUBLIC struct InstanceData
 {
-    float4x4 WorldMatrix;
-    float4x4 PrevWorldMatrix;
-
-    uint VertexBufferIndex;
-    uint IndexBufferIndex;
-    uint VertexOffset;
-    uint IndexOffset;
-
-    //uint materialIndex;
-    //uint flags;
-    //uint2 _padding;
+    float3 WorldPosition;
+    float UniformScale;
+    float4 Quaternion;
 };
 
 SLANG_PUBLIC struct FrameConstants
 {
     float4x4 ViewProjMatrix;
-    //float3   cameraPosition;
-    //float    time;
+    float3 CameraPosition;
+    float Time;
+    float DeltaTime;
+    // float4x4 ScreenToWorld;
     //uint     instanceBufferIndex;
     //uint     visibleInstanceBufferIndex;
     //uint2    _padding;
@@ -58,10 +52,10 @@ SLANG_PUBLIC struct FrameConstants
 
 SLANG_PUBLIC struct RHIDrawResources
 {
-    uint VertexBufferIndex SLANG_DEFAULT_MINUS_ONE;
-    uint IndexBufferIndex SLANG_DEFAULT_MINUS_ONE;
-    uint InstanceBufferIndex SLANG_DEFAULT_MINUS_ONE;
-    uint ColorBufferIndex SLANG_DEFAULT_MINUS_ONE;
+    uint VertexBufferIndex SLANG_DEFAULT_MAX;
+    uint IndexBufferIndex SLANG_DEFAULT_MAX;
+    uint ColorBufferIndex SLANG_DEFAULT_MAX;
+    uint InstanceBufferIndex SLANG_DEFAULT_MAX;
 };
 
 SLANG_NAMESPACE_END

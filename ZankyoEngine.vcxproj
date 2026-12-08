@@ -33,6 +33,7 @@
     <ClInclude Include="Source\Math\Color.h" />
     <ClInclude Include="Source\Math\Math.h" />
     <ClInclude Include="Source\Math\Matrix.h" />
+    <ClInclude Include="Source\Math\Quaternion.h" />
     <ClInclude Include="Source\Math\Vector.h" />
     <ClInclude Include="Source\EngineCore.h" />
     <ClInclude Include="Source\Platform\Application.h" />
@@ -40,6 +41,7 @@
     <ClInclude Include="Source\Platform\Windows\WindowsIncludes.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsUtils.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsApplication.h" />
+    <ClInclude Include="Source\Renderer\InstancedPrimitive.h" />
     <ClInclude Include="Source\Renderer\Primitive.h" />
     <ClInclude Include="Source\Renderer\Renderer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHI.h" />
@@ -66,10 +68,10 @@
     <ClCompile Include="Source\Engine\Memory.cpp" />
     <ClCompile Include="Source\Engine\Time.cpp" />
     <ClCompile Include="Source\Math\Math.cpp" />
-    <ClCompile Include="Source\Math\Vector.cpp" />
     <ClCompile Include="Source\Platform\Application.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsUtils.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsApplication.cpp" />
+    <ClCompile Include="Source\Renderer\InstancedPrimitive.cpp" />
     <ClCompile Include="Source\Renderer\Primitive.cpp" />
     <ClCompile Include="Source\Renderer\Renderer.cpp" />
     <ClCompile Include="Source\Renderer\RHI\RHI.cpp" />

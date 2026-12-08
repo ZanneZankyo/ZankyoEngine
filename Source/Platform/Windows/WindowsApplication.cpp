@@ -1,6 +1,9 @@
 #include "WindowsApplication.h"
 #include "WindowsUtils.h"
+
+#if RHI_VULKAN
 #include "Renderer/RHI/Vulkan/Vulkan.h"
+#endif
 
 namespace
 {

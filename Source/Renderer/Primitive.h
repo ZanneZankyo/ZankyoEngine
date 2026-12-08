@@ -15,15 +15,18 @@ public:
     RHIBuffer* GetVertexBuffer() const { return VertexBuffer.Get(); }
     RHIBuffer* GetIndexBuffer() const { return IndexBuffer.Get(); }
     RHIBuffer* GetColorBuffer() const { return ColorBuffer.Get(); }
+    virtual RHIBuffer* GetInstanceBuffer() { return nullptr; }
     
-    int GetDrawVertexCount() const { return DrawVertexCount; }
+    int GetVertexCount() const { return VertexCount; }
+    int GetIndexCount() const { return VertexCount; }
+    virtual int GetInstanceCount() const { return 1; }
 
     RHIGraphicsPipeline* GraphicsPipeline = nullptr;
-private:
+protected:
     UniquePtr<RHIBuffer> VertexBuffer;
     UniquePtr<RHIBuffer> IndexBuffer;
     UniquePtr<RHIBuffer> ColorBuffer;
     
-    int DrawVertexCount = 0;
-    int DrawIndexCount = 0;
+    int VertexCount = 0;
+    int IndexCount = 0;
 };

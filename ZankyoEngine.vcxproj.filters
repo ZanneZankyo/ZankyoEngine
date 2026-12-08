@@ -124,6 +124,12 @@
     <ClInclude Include="Source\Engine\Utils.h">
       <Filter>Source\Engine</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Math\Quaternion.h">
+      <Filter>Source\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\InstancedPrimitive.h">
+      <Filter>Source\Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source">
@@ -155,9 +161,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Source\Math\Vector.cpp">
-      <Filter>Source\Math</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Engine\Memory.cpp">
       <Filter>Source\Engine</Filter>
     </ClCompile>
@@ -195,6 +198,9 @@
       <Filter>Source\Math</Filter>
     </ClCompile>
     <ClCompile Include="Source\Renderer\Primitive.cpp">
+      <Filter>Source\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\InstancedPrimitive.cpp">
       <Filter>Source\Renderer</Filter>
     </ClCompile>
   </ItemGroup>

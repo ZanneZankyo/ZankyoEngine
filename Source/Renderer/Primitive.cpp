@@ -12,7 +12,7 @@ void Primitive::SetVertices(const std::vector<Vector3f>& vertices)
     std::memcpy(VertexBuffer->MapData(), vertices.data(), byteSize);
     VertexBuffer->UnmapData();
     
-    DrawVertexCount = static_cast<int>(vertices.size());
+    VertexCount = static_cast<int>(vertices.size());
 }
 
 void Primitive::SetIndices(const std::vector<uint32>& indices)
@@ -25,7 +25,7 @@ void Primitive::SetIndices(const std::vector<uint32>& indices)
     std::memcpy(IndexBuffer->MapData(), indices.data(), byteSize);
     IndexBuffer->UnmapData();
     
-    DrawIndexCount = static_cast<int>(indices.size());
+    IndexCount = static_cast<int>(indices.size());
 }
 
 void Primitive::SetColors(const std::vector<Vector3f>& colors)

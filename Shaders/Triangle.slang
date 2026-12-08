@@ -7,9 +7,13 @@ struct VSOutput
 };
 
 [shader("vertex")]
-VSOutput MainVS(uint vertexIndex : SV_VertexID) { 
+VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID) 
+{
+    InstanceData data = LoadInstanceData(instanceIndex);
+    float3 position = LoadVertex(vertexIndex); 
+    
     VSOutput output;
-    output.Position = float4(LoadVertex(vertexIndex), 1.0);
+    output.Position = float4(position + data.WorldPosition, 1.0);
     output.Color = LoadColor(vertexIndex);
     return output;
 }

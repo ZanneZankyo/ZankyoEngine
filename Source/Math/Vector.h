@@ -2,100 +2,253 @@
 
 #include "EngineCore.h"
 
-struct Vector2f
+#include <cassert>
+#include <cmath>
+#include <concepts>
+#include <type_traits>
+
+template<typename T>
+concept MathScalar = (std::integral<T> || std::floating_point<T>)
+    && !std::same_as<T, bool>
+    && std::same_as<T, std::remove_cv_t<T>>;
+
+namespace MathDetail
 {
-	Vector2f() : x(0.f), y(0.f) {}
-	Vector2f(float ax, float ay) : x(ax), y(ay) {}
-	float x;
-	float y;
+    template<MathScalar T, std::size_t N>
+    struct VectorStorage;
+
+    template<MathScalar T>
+    struct VectorStorage<T, 2>
+    {
+        T x{}, y{};
+    };
+
+    template<MathScalar T>
+    struct VectorStorage<T, 3>
+    {
+        T x{}, y{}, z{};
+    };
+
+    template<MathScalar T>
+    struct VectorStorage<T, 4>
+    {
+        T x{}, y{}, z{}, w{};
+    };
+}
+
+
+template<MathScalar T, std::size_t N>
+    requires (N >= 2 && N <= 4)
+struct TVector : MathDetail::VectorStorage<T, N>
+{
+    using Scalar = T;
+    using Storage = MathDetail::VectorStorage<T, N>;
+    static constexpr std::size_t Dimension = N;
+
+    constexpr TVector() noexcept = default;
+
+    constexpr TVector(T ax, T ay) noexcept requires (N == 2)
+        : Storage{ax, ay} {}
+
+    constexpr TVector(T ax, T ay, T az) noexcept requires (N == 3)
+        : Storage{ax, ay, az} {}
+
+    constexpr TVector(T ax, T ay, T az, T aw) noexcept requires (N == 4)
+        : Storage{ax, ay, az, aw} {}
+    
+    constexpr TVector(T ax, T ay, T az) noexcept
+        requires (N == 4 && std::floating_point<T>)
+        : Storage{ax, ay, az, T{1}} {}
+
+    constexpr TVector(const TVector<T, 3>& xyz, T aw) noexcept requires (N == 4)
+        : Storage{xyz.x, xyz.y, xyz.z, aw} {}
+
+    template<MathScalar U>
+    explicit constexpr TVector(const TVector<U, N>& other) noexcept
+    {
+        for (std::size_t index = 0; index < N; ++index)
+            (*this)[index] = static_cast<T>(other[index]);
+    }
+
+    constexpr T& operator[](std::size_t index) noexcept
+    {
+        assert(index < N);
+        if (index == 0) return this->x;
+        if constexpr (N == 2) return this->y;
+        else
+        {
+            if (index == 1) return this->y;
+            if constexpr (N == 3) return this->z;
+            else return index == 2 ? this->z : this->w;
+        }
+    }
+
+    constexpr const T& operator[](std::size_t index) const noexcept
+    {
+        assert(index < N);
+        if (index == 0) return this->x;
+        if constexpr (N == 2) return this->y;
+        else
+        {
+            if (index == 1) return this->y;
+            if constexpr (N == 3) return this->z;
+            else return index == 2 ? this->z : this->w;
+        }
+    }
+
+    constexpr TVector& operator+=(const TVector& other) noexcept
+    {
+        for (std::size_t index = 0; index < N; ++index)
+            (*this)[index] += other[index];
+        return *this;
+    }
+
+    constexpr TVector& operator-=(const TVector& other) noexcept
+    {
+        for (std::size_t index = 0; index < N; ++index)
+            (*this)[index] -= other[index];
+        return *this;
+    }
+
+    constexpr TVector& operator*=(T scalar) noexcept
+    {
+        for (std::size_t index = 0; index < N; ++index)
+            (*this)[index] *= scalar;
+        return *this;
+    }
+
+    constexpr TVector& operator/=(T scalar) noexcept
+    {
+        assert(scalar != T{});
+        for (std::size_t index = 0; index < N; ++index)
+            (*this)[index] /= scalar;
+        return *this;
+    }
+
+    friend constexpr TVector operator+(TVector left, const TVector& right) noexcept
+    {
+        return left += right;
+    }
+
+    friend constexpr TVector operator-(TVector left, const TVector& right) noexcept
+    {
+        return left -= right;
+    }
+
+    constexpr TVector operator-() const noexcept requires (!std::is_unsigned_v<T>)
+    {
+        TVector result;
+        for (std::size_t index = 0; index < N; ++index)
+            result[index] = -(*this)[index];
+        return result;
+    }
+
+    friend constexpr TVector operator*(TVector value, T scalar) noexcept
+    {
+        return value *= scalar;
+    }
+
+    friend constexpr TVector operator*(T scalar, TVector value) noexcept
+    {
+        return value *= scalar;
+    }
+
+    friend constexpr TVector operator/(TVector value, T scalar) noexcept
+    {
+        return value /= scalar;
+    }
+
+    friend constexpr bool operator==(const TVector& left, const TVector& right) noexcept
+    {
+        for (std::size_t index = 0; index < N; ++index)
+        {
+            if (left[index] != right[index]) return false;
+        }
+        return true;
+    }
+
+    static constexpr T Dot(const TVector& left, const TVector& right) noexcept
+    {
+        T result{};
+        for (std::size_t index = 0; index < N; ++index)
+            result += left[index] * right[index];
+        return result;
+    }
+
+    static constexpr TVector Cross(const TVector& left, const TVector& right) noexcept
+        requires (N == 3)
+    {
+        return {
+            left.y * right.z - left.z * right.y,
+            left.z * right.x - left.x * right.z,
+            left.x * right.y - left.y * right.x
+        };
+    }
+
+    constexpr T LengthSquared() const noexcept { return Dot(*this, *this); }
+
+    bool IsFinite() const noexcept requires std::floating_point<T>
+    {
+        for (std::size_t index = 0; index < N; ++index)
+        {
+            if (!std::isfinite((*this)[index])) return false;
+        }
+        return true;
+    }
+
+    T Length() const noexcept requires std::floating_point<T>
+    {
+        // hypot avoids overflow/underflow in intermediate squared components.
+        if constexpr (N == 2) return std::hypot(this->x, this->y);
+        else if constexpr (N == 3) return std::hypot(this->x, this->y, this->z);
+        else return std::hypot(std::hypot(this->x, this->y), std::hypot(this->z, this->w));
+    }
+
+    // Zero and non-finite inputs return zero. Every finite nonzero magnitude is valid.
+    TVector GetNormalized() const noexcept requires std::floating_point<T>
+    {
+        T scale{};
+        for (std::size_t index = 0; index < N; ++index)
+        {
+            const T component = (*this)[index];
+            if (!std::isfinite(component)) return {};
+            const T magnitude = std::abs(component);
+            if (magnitude > scale) scale = magnitude;
+        }
+        if (scale == T{}) return {};
+
+        const TVector scaled = *this / scale;
+        return scaled / std::sqrt(scaled.LengthSquared());
+    }
+
+    bool Normalize() noexcept requires std::floating_point<T>
+    {
+        *this = GetNormalized();
+        return LengthSquared() > T{};
+    }
 };
 
-struct Vector3f
-{
-	Vector3f() : x(0.f), y(0.f), z(0.f) {}
-	Vector3f(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-	float x;
-	float y;
-	float z;
-};
+template<MathScalar T> using Vector2 = TVector<T, 2>;
+template<MathScalar T> using Vector3 = TVector<T, 3>;
+template<MathScalar T> using Vector4 = TVector<T, 4>;
 
-struct Vector4f
-{
-	Vector4f() : x(0.f), y(0.f), z(0.f), w(0.f) {}
-	Vector4f(float ax, float ay, float az, float aw = 1.f) : x(ax), y(ay), z(az), w(aw) {}
-	float x;
-	float y;
-	float z;
-	float w;
-	
-	Vector4f& operator*= (float f)
-	{
-		x *= f;
-		y *= f;
-		z *= f;
-		w *= f;
-		return *this;
-	}
-	Vector4f operator* (float f) const
-	{
-		return Vector4f(x * f, y * f, z * f, w * f);
-	}
-	Vector4f operator+ (const Vector4f& v) const
-	{
-		return Vector4f(x + v.x, y + v.y, z + v.z, w + v.w);
-	}
-};
+using Vector2f = Vector2<float>;
+using Vector3f = Vector3<float>;
+using Vector4f = Vector4<float>;
+using Vector2d = Vector2<double>;
+using Vector3d = Vector3<double>;
+using Vector4d = Vector4<double>;
+using Vector2i = Vector2<int32>;
+using Vector3i = Vector3<int32>;
+using Vector4i = Vector4<int32>;
+using Vector2u = Vector2<uint32>;
+using Vector3u = Vector3<uint32>;
+using Vector4u = Vector4<uint32>;
 
-struct Vector2i
-{
-	Vector2i() : x(0), y(0) {}
-	Vector2i(int ax, int ay) : x(ax), y(ay) {}
-	int x;
-	int y;
-};
+template<MathScalar T> inline constexpr Vector3<T> XAxisT{T{1}, T{}, T{}};
+template<MathScalar T> inline constexpr Vector3<T> YAxisT{T{}, T{1}, T{}};
+template<MathScalar T> inline constexpr Vector3<T> ZAxisT{T{}, T{}, T{1}};
 
-struct Vector3i
-{
-	Vector3i() : x(0), y(0), z(0) {}
-	Vector3i(int ax, int ay, int az) : x(ax), y(ay), z(az) {}
-	int x;
-	int y;
-	int z;
-};
-
-struct Vector4i
-{
-	Vector4i() : x(0), y(0), z(0), w(0) {}
-	Vector4i(int ax, int ay, int az, int aw) : x(ax), y(ay), z(az), w(aw) {}
-	int x;
-	int y;
-	int z;
-	int w;
-};
-
-struct Vector2u
-{
-	Vector2u() : x(0), y(0) {}
-	Vector2u(uint32 ax, uint32 ay) : x(ax), y(ay) {}
-	uint32 x;
-	uint32 y;
-};
-
-struct Vector3u
-{
-	Vector3u() : x(0), y(0), z(0) {}
-	Vector3u(uint32 ax, uint32 ay, uint32 az) : x(ax), y(ay), z(az) {}
-	uint32 x;
-	uint32 y;
-	uint32 z;
-};
-
-struct Vector4u
-{
-	Vector4u() : x(0), y(0), z(0), w(0) {}
-	Vector4u(uint32 ax, uint32 ay, uint32 az, uint32 aw) : x(ax), y(ay), z(az), w(aw) {}
-	uint32 x;
-	uint32 y;
-	uint32 z;
-	uint32 w;
-};
+inline constexpr Vector3f XAxis = XAxisT<float>;
+inline constexpr Vector3f YAxis = YAxisT<float>;
+inline constexpr Vector3f ZAxis = ZAxisT<float>;
