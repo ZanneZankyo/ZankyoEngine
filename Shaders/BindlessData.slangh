@@ -15,7 +15,21 @@ struct RHIPackedVertex
     float3 Color;
 };
 
-RHIPackedVertex LoadVertex(uint vertexIndex)
+float3 LoadVertex(uint vertexIndex)
+{
+    const uint buffer = NonUniformResourceIndex(gDrawResources.VertexBufferIndex);
+    const uint offset = vertexIndex * sizeof(float3);
+    return asfloat(gBuffers[buffer].Load3(offset));
+}
+
+float3 LoadColor(uint vertexIndex)
+{
+    const uint buffer = NonUniformResourceIndex(gDrawResources.ColorBufferIndex);
+    const uint offset = vertexIndex * sizeof(float3);
+    return asfloat(gBuffers[buffer].Load3(offset));
+}
+
+RHIPackedVertex LoadVertex2(uint vertexIndex)
 {
     const uint buffer = NonUniformResourceIndex(gDrawResources.VertexBufferIndex);
     const uint offset = vertexIndex * 24;

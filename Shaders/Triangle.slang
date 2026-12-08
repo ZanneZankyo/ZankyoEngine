@@ -1,4 +1,4 @@
-#include "Bindless.slangh"
+#include "BindlessData.slangh"
 
 struct VSOutput
 {
@@ -7,11 +7,10 @@ struct VSOutput
 };
 
 [shader("vertex")]
-VSOutput MainVS(uint vertexIndex : SV_VertexID) {
-    const RHIPackedVertex vertex = LoadVertex(vertexIndex);
+VSOutput MainVS(uint vertexIndex : SV_VertexID) { 
     VSOutput output;
-    output.Position = float4(vertex.Position, 1.0);
-    output.Color = vertex.Color;
+    output.Position = float4(LoadVertex(vertexIndex), 1.0);
+    output.Color = LoadColor(vertexIndex);
     return output;
 }
 

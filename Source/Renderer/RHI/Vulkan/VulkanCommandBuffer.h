@@ -5,6 +5,8 @@
 #include "VulkanIncludes.h"
 #include "../RHICommandBuffer.h"
 
+class RHIBuffer;
+
 class VulkanCommandBuffer final : public RHICommandBuffer
 {
 public:
@@ -26,7 +28,10 @@ public:
     void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) override;
     void SetScissor(const AABB2i& rect) override;
     void Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId) override;
+    void DrawIndexed(int indexCount, int instanceCount, int firstVertexId, int VertexOffset, int firstInstanceId) override;
+    void BindIndexBuffer(RHIBuffer* indexBuffer) override;
     vk::raii::CommandBuffer& GetCommandBuffer() { return CommandBuffer; }
+
 private:
     vk::raii::CommandBuffer CommandBuffer;
 };

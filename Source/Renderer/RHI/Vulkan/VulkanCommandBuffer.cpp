@@ -1,9 +1,10 @@
 #include "VulkanCommandBuffer.h"
 
 #include "Vulkan.h"
+#include "VulkanTypes.h"
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanTexture.h"
-#include "VulkanTypes.h"
+#include "VulkanBuffer.h"
 
 #ifdef RHI_VULKAN
 
@@ -104,6 +105,17 @@ void VulkanCommandBuffer::SetScissor(const AABB2i& rect)
 void VulkanCommandBuffer::Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId)
 {
     CommandBuffer.draw(vertexCount, instanceCount, firstVertexId, firstInstanceId);
+}
+
+void VulkanCommandBuffer::DrawIndexed(int indexCount, int instanceCount, int firstVertexId, int VertexOffset, int firstInstanceId)
+{
+    CommandBuffer.drawIndexed(indexCount, instanceCount, firstVertexId, VertexOffset, firstInstanceId);
+}
+
+void VulkanCommandBuffer::BindIndexBuffer(RHIBuffer* indexBuffer)
+{
+    VulkanBuffer* vulkanIndexBuffer = static_cast<VulkanBuffer*>(indexBuffer);
+    CommandBuffer.bindIndexBuffer(vulkanIndexBuffer->GetBuffer(), 0, vk::IndexType::eUint32);
 }
 
 #endif

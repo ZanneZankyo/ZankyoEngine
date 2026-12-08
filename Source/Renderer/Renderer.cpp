@@ -6,6 +6,8 @@
 
 #include <stdexcept>
 
+#include "Primitive.h"
+
 namespace
 {
     Renderer* sInstance = nullptr;
@@ -75,8 +77,15 @@ void Renderer::BeginRender()
 
 void Renderer::RecordRegisteredRenderCommands()
 {
-    RHI* rhi = RHI::GetInstance();
-    RHICommandBuffer& commandBuffer = *rhi->GetCommandBuffer(FrameIndex);
+    RHICommandBuffer& commandBuffer = GetCommandBuffer();
+    IsRecordingCommandBuffer = true;
+    for (RenderCommand& primitiveRenderCommand : PrimitiveRenderCommands)
+    {
+        if (primitiveRenderCommand)
+        {
+            primitiveRenderCommand(*this, commandBuffer);
+        }
+    }
     for (RenderCommand& renderCommand : RenderCommands)
     {
         if (renderCommand)
@@ -84,6 +93,7 @@ void Renderer::RecordRegisteredRenderCommands()
             renderCommand(*this, commandBuffer);
         }
     }
+    IsRecordingCommandBuffer = false;
 }
 
 void Renderer::SetFullScreenView() const
@@ -120,6 +130,7 @@ void Renderer::SubmitAndEndRender()
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::BottomOfPipe);
     commandBuffer.End();
     
+    PrimitiveRenderCommands.clear();
     RenderCommands.clear();
     
     drawFence->Reset();
@@ -130,10 +141,73 @@ void Renderer::SubmitAndEndRender()
 
 void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
 {
-    RenderCommands.push_back(std::move(renderCommand));
+    if (!IsRecordingCommandBuffer)
+    {
+        RenderCommands.emplace_back(std::move(renderCommand));
+    }
+    else
+    {
+        throw std::runtime_error("Renderer::RegisterRenderCommand(): called in RecordRegisteredRenderCommands()");
+    }
+}
+
+void Renderer::DrawPrimitive(const Primitive& primitive)
+{
+    RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
+    if (primitive.GraphicsPipeline && VertexBuffer)
+    {
+        auto renderCommand = [&primitive](Renderer& renderer, RHICommandBuffer& commandBuffer)
+        {
+            commandBuffer.BindGraphicsPipeline(primitive.GraphicsPipeline);
+            
+            RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
+            RHIBuffer* IndexBuffer = primitive.GetIndexBuffer();
+            RHIBuffer* ColorBuffer = primitive.GetColorBuffer();
+            
+            ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
+            if (IndexBuffer)
+            {
+                resources.IndexBufferIndex = IndexBuffer->GetBindlessIndex();
+            }
+            if (ColorBuffer)
+            {
+                resources.ColorBufferIndex = ColorBuffer->GetBindlessIndex();
+            }
+                
+            commandBuffer.SetDrawResources(resources);
+            if (IndexBuffer)
+            {
+                commandBuffer.BindIndexBuffer(IndexBuffer);
+                commandBuffer.DrawIndexed(primitive.GetDrawVertexCount(), 1);
+            }
+            else
+            {
+                commandBuffer.Draw(primitive.GetDrawVertexCount(), 1);
+            }
+        };
+        
+        if (IsRecordingCommandBuffer)
+        {
+            renderCommand(*this, GetCommandBuffer());
+        }
+        else
+        {
+            PrimitiveRenderCommands.emplace_back(renderCommand);
+        }
+    }
+    else
+    {
+        throw std::runtime_error("Renderer::DrawPrimitive() - invalid primitive buffer!");
+    }
 }
 
 Renderer* Renderer::GetInstance()
 {
     return sInstance;
+}
+
+RHICommandBuffer& Renderer::GetCommandBuffer() const
+{
+    RHI* rhi = RHI::GetInstance();
+    return *rhi->GetCommandBuffer(FrameIndex);
 }

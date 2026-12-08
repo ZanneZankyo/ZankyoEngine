@@ -55,6 +55,7 @@ public:
     T& operator*() const noexcept { return *Ptr; }
     T* operator->() const noexcept { return Ptr; }
     T* Get() const noexcept { return Ptr; }
+    bool IsValid() const noexcept { return Ptr != nullptr; }
     
     
 private:

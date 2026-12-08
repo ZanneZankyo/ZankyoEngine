@@ -184,6 +184,7 @@ enum class RHIShaderType : uint8
 enum class RHIBufferUsage : uint8
 {
     VertexBuffer,
+    IndexBuffer,
     StorageBuffer,
 };
 

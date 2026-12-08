@@ -263,6 +263,8 @@ inline vk::BufferUsageFlags ToVulkanType(const RHIBufferUsage usage)
     {
     case RHIBufferUsage::VertexBuffer:
         return vk::BufferUsageFlagBits::eVertexBuffer;
+    case RHIBufferUsage::IndexBuffer:
+        return vk::BufferUsageFlagBits::eIndexBuffer;
     case RHIBufferUsage::StorageBuffer:
         return vk::BufferUsageFlagBits::eStorageBuffer;
     }

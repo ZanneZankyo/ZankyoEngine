@@ -1,4 +1,4 @@
-#include "Bindless.slangh"
+#include "BindlessData.slangh"
 
 struct VSOutput {
     float3 color;
@@ -7,7 +7,7 @@ struct VSOutput {
 
 [shader("vertex")]
 VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID) {
-    const RHIPackedVertex vertex = LoadVertex(vertexIndex);
+    const RHIPackedVertex vertex = LoadVertex2(vertexIndex);
     const uint buffer = NonUniformResourceIndex(gDrawResources.InstanceBufferIndex);
     const uint offset = instanceIndex * 64;
     const float4x4 localToClip = float4x4(
