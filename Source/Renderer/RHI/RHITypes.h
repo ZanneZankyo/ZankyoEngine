@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "EngineCore.h"
 #include "Math/AABB.h"
 
@@ -102,6 +104,36 @@ struct RHIDynamicStates
     RHIColorMask ColorWriteMask = BlendStates.ColorWriteMask;
 };
 
+enum class RHIVertexInputRate : uint8
+{
+    Vertex,
+    Instance
+};
+
+enum class RHIFormat : uint8
+{
+    R32G32float,
+    R32G32B32float,
+    R32G32B32A32float,
+    R32uint,
+    D24S8,
+};
+
+struct RHIVertexInputBindingDesc
+{
+    uint32 Binding = 0;
+    uint32 Stride = 0;
+    RHIVertexInputRate InputRate = RHIVertexInputRate::Vertex;
+};
+
+struct RHIVertexInputAttributeDesc
+{
+    uint32 Location = 0;
+    uint32 Binding = 0;
+    RHIFormat Format = RHIFormat::R32G32B32float;
+    uint32 Offset = 0;
+};
+
 struct RHIGraphicsPipelineDesc
 {
     std::string Name;
@@ -109,7 +141,11 @@ struct RHIGraphicsPipelineDesc
     RHIShaderModule* PixelShader = nullptr;
     RHIShaderModule* ComputeShader = nullptr;
     RHIMultiSamplingMethod MultiSamplingMethod;
+    
     RHIDynamicStates DynamicStates;
+    
+    RHIVertexInputBindingDesc VertexInputBindingDesc;
+    std::vector<RHIVertexInputAttributeDesc> VertexInputAttributeDescs;
 };
 
 enum class RHIImageLayout : uint8
@@ -144,3 +180,23 @@ enum class RHIShaderType : uint8
     Pixel,
     Compute
 };
+
+enum class RHIBufferUsage : uint8
+{
+    VertexBuffer,
+    StorageBuffer,
+};
+
+enum class RHIBufferSharingMode : uint8
+{
+    Exclusive,
+};
+
+struct RHIBufferDesc
+{
+    uint32 ByteSize = 0;
+    RHIBufferUsage Usage = RHIBufferUsage::VertexBuffer;
+    RHIBufferSharingMode SharingMode = RHIBufferSharingMode::Exclusive;
+};
+
+#include "ShaderTypes.h"

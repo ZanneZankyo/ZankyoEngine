@@ -3,10 +3,12 @@
 #include "EngineCore.h"
 #include "Vulkan.h"
 
+#include <algorithm>
 #include <iostream>
 #include <map>
 #include <stdexcept>
 
+#include "VulkanBuffer.h"
 #include "VulkanCommandBuffer.h"
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanShaderModule.h"
@@ -25,13 +27,32 @@ Vulkan::Vulkan()
 	CreateSurface();
 	PickPhysicalDevice();
 	CreateLogicalDevice();
+	CreateBindlessResources();
 	ResizeSwapChains();
 	CreateCommandPool();
 	CreateCommandBuffers();
 }
 
 Vulkan::~Vulkan()
-{}
+{
+	LogicalDevice.getDispatcher()->vkDeviceWaitIdle(static_cast<VkDevice>(*LogicalDevice));
+	for (auto& pair : GraphicsPipelines)
+	{
+		pair.second.Reset();
+	}
+	for (auto& pair : VertexShaderModules)
+	{
+		pair.second.Reset();
+	}
+	for (auto& pair : PixelShaderModules)
+	{
+		pair.second.Reset();
+	}
+	for (auto& pair : ComputeShaderModules)
+	{
+		pair.second.Reset();
+	}
+}
 
 void Vulkan::CreateRHIInstance()
 {
@@ -141,10 +162,18 @@ bool Vulkan::IsDeviceSuitable(vk::raii::PhysicalDevice const &physicalDevice) co
 		// Check if the physicalDevice supports the required features
 		auto features                 = physicalDevice.template getFeatures2<vk::PhysicalDeviceFeatures2,
 		                                                                     vk::PhysicalDeviceVulkan11Features,
+		                                                                     vk::PhysicalDeviceVulkan12Features,
 		                                                                     vk::PhysicalDeviceVulkan13Features,
 		                                                                     vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>();
+		const auto& vulkan12Features = features.get<vk::PhysicalDeviceVulkan12Features>();
 		const auto& vulkan13Features = features.get<vk::PhysicalDeviceVulkan13Features>();
 		bool supportsRequiredFeatures = features.template get<vk::PhysicalDeviceVulkan11Features>().shaderDrawParameters &&
+		                                vulkan12Features.descriptorIndexing &&
+		                                vulkan12Features.shaderStorageBufferArrayNonUniformIndexing &&
+		                                vulkan12Features.descriptorBindingStorageBufferUpdateAfterBind &&
+		                                vulkan12Features.descriptorBindingUpdateUnusedWhilePending &&
+		                                vulkan12Features.descriptorBindingPartiallyBound &&
+		                                vulkan12Features.runtimeDescriptorArray &&
 		                                vulkan13Features.synchronization2 &&
 		                                vulkan13Features.dynamicRendering &&
 		                                features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
@@ -227,11 +256,20 @@ void Vulkan::CreateLogicalDevice()
 	// query for Vulkan 1.3 features
 	vk::StructureChain<vk::PhysicalDeviceFeatures2,
 	                   vk::PhysicalDeviceVulkan11Features,
+	                   vk::PhysicalDeviceVulkan12Features,
 	                   vk::PhysicalDeviceVulkan13Features,
 	                   vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>
 	    featureChain = {
 	        {},                                    // vk::PhysicalDeviceFeatures2
 	        {.shaderDrawParameters = true},        // vk::PhysicalDeviceVulkan11Features
+	        {
+	            .descriptorIndexing = true,
+	            .shaderStorageBufferArrayNonUniformIndexing = true,
+	            .descriptorBindingStorageBufferUpdateAfterBind = true,
+	            .descriptorBindingUpdateUnusedWhilePending = true,
+	            .descriptorBindingPartiallyBound = true,
+	            .runtimeDescriptorArray = true
+	        },
 	        {.synchronization2 = true, .dynamicRendering = true}, // vk::PhysicalDeviceVulkan13Features
 	        {.extendedDynamicState = true}         // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
 	    };
@@ -254,6 +292,84 @@ void Vulkan::CreateLogicalDevice()
 	LogicalDevice = vk::raii::Device(PhysicalDevice, deviceCreateInfo);
 	
 	GraphicsQueue = vk::raii::Queue(LogicalDevice, QueueIndex, 0);
+}
+
+void Vulkan::CreateBindlessResources()
+{
+	const auto properties = PhysicalDevice.getProperties2<vk::PhysicalDeviceProperties2,
+	    vk::PhysicalDeviceVulkan12Properties>();
+	const auto& limits = properties.get<vk::PhysicalDeviceVulkan12Properties>();
+	const uint32 capacity = std::min({
+	    1024u,
+	    limits.maxPerStageDescriptorUpdateAfterBindStorageBuffers,
+	    limits.maxDescriptorSetUpdateAfterBindStorageBuffers,
+	    limits.maxPerStageUpdateAfterBindResources,
+	    limits.maxUpdateAfterBindDescriptorsInAllPools
+	});
+	if (capacity == 0)
+	{
+		throw std::runtime_error("The Vulkan device has no bindless storage buffer slots");
+	}
+	MaxBindlessBufferRange = properties.get<vk::PhysicalDeviceProperties2>().properties.limits.maxStorageBufferRange;
+
+	const vk::DescriptorSetLayoutBinding binding{
+		.binding = 0,
+		.descriptorType = vk::DescriptorType::eStorageBuffer,
+		.descriptorCount = capacity,
+		.stageFlags = vk::ShaderStageFlagBits::eAllGraphics
+	};
+	const vk::DescriptorBindingFlags bindingFlags =
+		vk::DescriptorBindingFlagBits::ePartiallyBound |
+		vk::DescriptorBindingFlagBits::eUpdateAfterBind |
+		vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
+	const vk::DescriptorSetLayoutBindingFlagsCreateInfo flagsInfo{
+		.bindingCount = 1,
+		.pBindingFlags = &bindingFlags
+	};
+	BindlessSetLayout = vk::raii::DescriptorSetLayout(LogicalDevice, {
+		.pNext = &flagsInfo,
+		.flags = vk::DescriptorSetLayoutCreateFlagBits::eUpdateAfterBindPool,
+		.bindingCount = 1,
+		.pBindings = &binding
+	});
+
+	const vk::DescriptorPoolSize poolSize{
+		.type = vk::DescriptorType::eStorageBuffer,
+		.descriptorCount = capacity
+	};
+	BindlessPool = vk::raii::DescriptorPool(LogicalDevice, {
+		.flags = vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind |
+		         vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+		.maxSets = 1,
+		.poolSizeCount = 1,
+		.pPoolSizes = &poolSize
+	});
+	const auto setLayout = *BindlessSetLayout;
+	auto sets = LogicalDevice.allocateDescriptorSets({
+		.descriptorPool = *BindlessPool,
+		.descriptorSetCount = 1,
+		.pSetLayouts = &setLayout
+	});
+	BindlessSet = std::move(sets.front());
+
+	const vk::PushConstantRange drawResources{
+		.stageFlags = vk::ShaderStageFlagBits::eAllGraphics,
+		.offset = 0,
+		.size = sizeof(ShaderTypes::RHIDrawResources)
+	};
+	BindlessPipelineLayout = vk::raii::PipelineLayout(LogicalDevice, {
+		.setLayoutCount = 1,
+		.pSetLayouts = &setLayout,
+		.pushConstantRangeCount = 1,
+		.pPushConstantRanges = &drawResources
+	});
+
+	FreeBindlessBufferIndices.reserve(capacity);
+	RetiredBindlessBuffers.reserve(capacity);
+	for (uint32 index = capacity; index != 0; --index)
+	{
+		FreeBindlessBufferIndices.push_back(index - 1);
+	}
 }
 
 bool Vulkan::CreateSwapChain()
@@ -340,7 +456,7 @@ bool Vulkan::CreateSwapChain()
 	}
 }
 
-RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType)
+RHIShaderModule* Vulkan::GetOrCreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType)
 {
 	vk::ShaderModuleCreateInfo createInfo{
 		.codeSize = spvByteCode.size() * sizeof(char), 
@@ -357,13 +473,13 @@ RHIShaderModule* Vulkan::CreateShaderModule(const std::vector<int8>& spvByteCode
 	throw std::invalid_argument("Vulkan::CreateShaderModule - invalid shader type");
 }
 
-RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
+RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
 {
-	const std::string cacheKey = desc.Name + '/' + vk::to_string(SwapChainSurfaceFormat.format);
+	const std::string cacheKey = desc.Name/* + '/' + vk::to_string(SwapChainSurfaceFormat.format)*/;
 	auto found = GraphicsPipelines.find(cacheKey);
 	if (found != GraphicsPipelines.end())
 	{
-		return found->second;
+		return found->second.Get();
 	}
 	
 	std::vector<vk::DynamicState> dynamicStates = {
@@ -376,7 +492,15 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
     	.pDynamicStates = dynamicStates.data()
     };
     
-    vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
+	const auto vertexInputBindingDesc = ToVulkanType(desc.VertexInputBindingDesc);
+	const auto vertexInputAttributeDescs = ToVulkanType(desc.VertexInputAttributeDescs);
+	
+	vk::PipelineVertexInputStateCreateInfo vertexInputInfo{
+		.vertexBindingDescriptionCount   = vertexInputAttributeDescs.empty() ? 0u : 1u,
+		.pVertexBindingDescriptions      = vertexInputAttributeDescs.empty() ? nullptr : &vertexInputBindingDesc,
+		.vertexAttributeDescriptionCount = static_cast<uint32_t>(vertexInputAttributeDescs.size()),
+		.pVertexAttributeDescriptions    = vertexInputAttributeDescs.data()
+	};
     
     vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
 	    .topology = ToVulkanType(desc.DynamicStates.PrimitiveTopology)
@@ -426,12 +550,6 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
     	.pAttachments = &colorBlendAttachment
     };
 	
-    vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
-        .setLayoutCount = 0, 
-        .pushConstantRangeCount = 0
-    };
-    vk::raii::PipelineLayout pipelineLayout = vk::raii::PipelineLayout(LogicalDevice, pipelineLayoutInfo);
-	
 	VulkanVertexShaderShaderModule* vsModule = static_cast<VulkanVertexShaderShaderModule*>(desc.VertexShader);
 	VulkanPixelShaderShaderModule* psModule = static_cast<VulkanPixelShaderShaderModule*>(desc.PixelShader);
 	
@@ -457,7 +575,7 @@ RHIGraphicsPipeline* Vulkan::CreateGraphicsPipeline(const RHIGraphicsPipelineDes
 			.pMultisampleState   = &multisampling,
 			.pColorBlendState    = &colorBlending,
 			.pDynamicState       = &dynamicState,
-			.layout              = pipelineLayout,
+			.layout              = *BindlessPipelineLayout,
 			.renderPass          = nullptr
 		},
 		{
@@ -508,10 +626,80 @@ RHIFence* Vulkan::CreateFence()
 	return new VulkanFence(vk::raii::Fence(LogicalDevice, {.flags = vk::FenceCreateFlagBits::eSignaled}), LogicalDevice);
 }
 
+RHIBuffer* Vulkan::CreateBuffer(const RHIBufferDesc& desc)
+{
+	const bool bindless = desc.Usage == RHIBufferUsage::StorageBuffer;
+	if (desc.ByteSize == 0 || (bindless && desc.ByteSize > MaxBindlessBufferRange))
+	{
+		throw std::invalid_argument("Invalid RHI buffer byte size");
+	}
+
+	vk::BufferCreateInfo bufferInfo{
+		.size        = desc.ByteSize,
+		.usage       = ToVulkanType(desc.Usage),
+		.sharingMode = ToVulkanType(desc.SharingMode)
+	};
+	vk::raii::Buffer buffer = vk::raii::Buffer(LogicalDevice, bufferInfo);
+	
+	vk::MemoryRequirements memoryRequirements = buffer.getMemoryRequirements();
+	vk::MemoryAllocateInfo memoryAllocateInfo{
+		.allocationSize  = memoryRequirements.size,
+		.memoryTypeIndex = FindMemoryType(memoryRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent)};
+	vk::raii::DeviceMemory memory = vk::raii::DeviceMemory(LogicalDevice, memoryAllocateInfo);
+	
+	UniquePtr<VulkanBuffer> resource(new VulkanBuffer(std::move(buffer), std::move(memory), desc));
+	if (bindless)
+	{
+		resource->BindlessIndex = RegisterBindlessBuffer(*resource->GetBuffer(), desc.ByteSize);
+	}
+	return resource.Release();
+}
+
+uint32 Vulkan::RegisterBindlessBuffer(vk::Buffer buffer, vk::DeviceSize size)
+{
+	if (FreeBindlessBufferIndices.empty())
+	{
+		throw std::runtime_error("The bindless storage buffer table is full");
+	}
+
+	const uint32 index = FreeBindlessBufferIndices.back();
+	const vk::DescriptorBufferInfo bufferInfo{.buffer = buffer, .offset = 0, .range = size};
+	const vk::WriteDescriptorSet write{
+		.dstSet = *BindlessSet,
+		.dstBinding = 0,
+		.dstArrayElement = index,
+		.descriptorCount = 1,
+		.descriptorType = vk::DescriptorType::eStorageBuffer,
+		.pBufferInfo = &bufferInfo
+	};
+	LogicalDevice.updateDescriptorSets(write, {});
+	FreeBindlessBufferIndices.pop_back();
+	return index;
+}
+
+void Vulkan::RetireBindlessBuffer(uint32 index, vk::raii::DeviceMemory&& memory, vk::raii::Buffer&& buffer) noexcept
+{
+	RetiredBindlessBuffers.push_back({index, std::move(memory), std::move(buffer)});
+}
+
+void Vulkan::ReleaseCompletedBuffers() noexcept
+{
+	const auto completed = RetiredBindlessBuffers.begin() + RetiredBufferCountAtSubmit;
+	for (auto it = RetiredBindlessBuffers.begin(); it != completed; ++it)
+	{
+		it->Buffer = nullptr;
+		it->Memory = nullptr;
+		FreeBindlessBufferIndices.push_back(it->Index);
+	}
+	RetiredBindlessBuffers.erase(RetiredBindlessBuffers.begin(), completed);
+	RetiredBufferCountAtSubmit = 0;
+}
+
 void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
-	RHIFence* DrawFence, const uint32& SwapChainIndex)
+                    RHIFence* DrawFence, const uint32& SwapChainIndex)
 {
 	GraphicsQueue.waitIdle();
+	ReleaseCompletedBuffers();
 	VulkanCommandBuffer* vulkanCommandBuffer = static_cast<VulkanCommandBuffer*>(commandBuffer);
 	VulkanSemaphore* vulkanPresentCompleteSemaphore = static_cast<VulkanSemaphore*>(PresentCompleteSemaphore);
 	const auto& renderFinishedSemaphore = *RenderFinishedSemaphores[SwapChainIndex];
@@ -525,6 +713,8 @@ void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentComple
 									  .signalSemaphoreCount = 1,
 									  .pSignalSemaphores    = &renderFinishedSemaphore};
 	GraphicsQueue.submit(submitInfo, *vulkanDrawFence->GetFence());
+	// Keep resources referenced by the current recording alive through this submit.
+	RetiredBufferCountAtSubmit = RetiredBindlessBuffers.size();
 	
 	const vk::PresentInfoKHR presentInfoKHR{
 		.waitSemaphoreCount = 1,
@@ -560,6 +750,19 @@ void Vulkan::CleanUpSwapChains()
 void Vulkan::CleanUp()
 {
 	CleanUpSwapChains();
+}
+
+uint32_t Vulkan::FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
+{
+	vk::PhysicalDeviceMemoryProperties memProperties = PhysicalDevice.getMemoryProperties();
+	for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+	{
+		if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+		{
+			return i;
+		}
+	}
+	throw std::runtime_error("failed to find suitable memory type!");
 }
 
 vk::SurfaceFormatKHR Vulkan::ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const &availableFormats)
@@ -653,11 +856,6 @@ std::optional<uint32> Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)
 	default:
 		throw std::runtime_error("vkAcquireNextImageKHR returned " + vk::to_string(result));
 	}
-}
-
-RHIOutput* Vulkan::CreateRHIOutput()
-{
-	return nullptr;
 }
 
 #endif

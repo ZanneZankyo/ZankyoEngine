@@ -63,10 +63,39 @@ struct Vector3i
 	int z;
 };
 
+struct Vector4i
+{
+	Vector4i() : x(0), y(0), z(0), w(0) {}
+	Vector4i(int ax, int ay, int az, int aw) : x(ax), y(ay), z(az), w(aw) {}
+	int x;
+	int y;
+	int z;
+	int w;
+};
+
 struct Vector2u
 {
 	Vector2u() : x(0), y(0) {}
 	Vector2u(uint32 ax, uint32 ay) : x(ax), y(ay) {}
 	uint32 x;
 	uint32 y;
+};
+
+struct Vector3u
+{
+	Vector3u() : x(0), y(0), z(0) {}
+	Vector3u(uint32 ax, uint32 ay, uint32 az) : x(ax), y(ay), z(az) {}
+	uint32 x;
+	uint32 y;
+	uint32 z;
+};
+
+struct Vector4u
+{
+	Vector4u() : x(0), y(0), z(0), w(0) {}
+	Vector4u(uint32 ax, uint32 ay, uint32 az, uint32 aw) : x(ax), y(ay), z(az), w(aw) {}
+	uint32 x;
+	uint32 y;
+	uint32 z;
+	uint32 w;
 };

@@ -1,10 +1,4 @@
-struct VSInput {
-    float3 Position;
-    float3 Color;
-};
-
-VSInput Vertices[];
-row_major matrix LocalToClip[];
+#include "Bindless.slangh"
 
 struct VSOutput {
     float3 color;
@@ -13,10 +7,18 @@ struct VSOutput {
 
 [shader("vertex")]
 VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID) {
+    const RHIPackedVertex vertex = LoadVertex(vertexIndex);
+    const uint buffer = NonUniformResourceIndex(gDrawResources.InstanceBufferIndex);
+    const uint offset = instanceIndex * 64;
+    const float4x4 localToClip = float4x4(
+        asfloat(gBuffers[buffer].Load4(offset)),
+        asfloat(gBuffers[buffer].Load4(offset + 16)),
+        asfloat(gBuffers[buffer].Load4(offset + 32)),
+        asfloat(gBuffers[buffer].Load4(offset + 48))
+    );
     VSOutput output;
-    output.position = float4(Vertices[vertexIndex].Position, 1.0);
-    output.position = mul(output.position, LocalToClip[instanceIndex]);
-    output.color = Vertices[vertexIndex].Color;
+    output.position = mul(float4(vertex.Position, 1.0), localToClip);
+    output.color = vertex.Color;
     return output;
 }
 

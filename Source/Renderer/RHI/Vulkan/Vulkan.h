@@ -8,6 +8,7 @@
 
 class RHIShaderModule;
 class RHIGraphicsPipeline;
+class VulkanBuffer;
 class VulkanCommandBuffer;
 
 class Vulkan final : public RHI
@@ -21,18 +22,27 @@ public:
     void PickPhysicalDevice();
     void CreateLogicalDevice();
     bool CreateSwapChain();
-    RHIShaderModule* CreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType) override;
-    RHIGraphicsPipeline* CreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) override;
     void CreateCommandPool();
     void CreateCommandBuffers();
-    RHISemaphore* CreateSemaphore() override;
-    RHIFence* CreateFence() override;
     void Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentCompleteSemaphore,
         RHIFence* DrawFence, const uint32& SwapChainIndex) override;
     void ResizeSwapChains() override;
     void CleanUpSwapChains();
     void CleanUp();
+    uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties);
+    
+    RHIShaderModule* GetOrCreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType) override;
+    RHIGraphicsPipeline* GetOrCreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc) override;
+    RHISemaphore* CreateSemaphore() override;
+    RHIFence* CreateFence() override;
+    RHIBuffer* CreateBuffer(const RHIBufferDesc& desc) override;
+    RHICommandBuffer* GetCommandBuffer(uint32 frameIndex) override;
+    std::optional<uint32> GetNextSwapChainTexture(RHISemaphore* semaphore) override;
+    Vector2u GetFrameBufferSize() override { return {SwapChainExtent.width, SwapChainExtent.height}; }
 
+    vk::DescriptorSet GetBindlessSet() const { return *BindlessSet; }
+    vk::PipelineLayout GetBindlessPipelineLayout() const { return *BindlessPipelineLayout; }
+    
     static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats);
     static vk::PresentModeKHR ChooseSwapPresentMode(std::vector<vk::PresentModeKHR> const& availablePresentModes);
     static vk::Extent2D ChooseSwapExtent(vk::SurfaceCapabilitiesKHR const& capabilities);
@@ -41,14 +51,24 @@ public:
     static Vulkan* GetInstance();
     
     vk::raii::Device& GetLogicalDevice() { return LogicalDevice; };
-    RHICommandBuffer* GetCommandBuffer(uint32 frameIndex) override;
     size_t GetSwapChainTextureCount() override { return SwapChainImages.size(); };
     RHITexture* GetSwapChainTexture(uint32 index) override { return &SwapChainImages[index]; }
     vk::raii::ImageView& GetSwapChainView(uint32 index) { return SwapChainImageViews[index]; }
-    std::optional<uint32> GetNextSwapChainTexture(RHISemaphore* semaphore) override;
 
-    RHIOutput* CreateRHIOutput();
-    
+private:
+    friend class VulkanBuffer;
+
+    struct RetiredBuffer
+    {
+        uint32 Index;
+        vk::raii::DeviceMemory Memory;
+        vk::raii::Buffer Buffer;
+    };
+
+    void CreateBindlessResources();
+    uint32 RegisterBindlessBuffer(vk::Buffer buffer, vk::DeviceSize size);
+    void RetireBindlessBuffer(uint32 index, vk::raii::DeviceMemory&& memory, vk::raii::Buffer&& buffer) noexcept;
+    void ReleaseCompletedBuffers() noexcept;
 
 private:
     vk::raii::Context Context;
@@ -57,6 +77,14 @@ private:
     uint32_t QueueIndex = ~0;
     vk::raii::Device LogicalDevice = nullptr;
     vk::raii::Queue GraphicsQueue = nullptr;
+    vk::raii::DescriptorSetLayout BindlessSetLayout = nullptr;
+    vk::raii::DescriptorPool BindlessPool = nullptr;
+    vk::raii::DescriptorSet BindlessSet = nullptr;
+    vk::raii::PipelineLayout BindlessPipelineLayout = nullptr;
+    std::vector<uint32> FreeBindlessBufferIndices;
+    std::vector<RetiredBuffer> RetiredBindlessBuffers;
+    size_t RetiredBufferCountAtSubmit = 0;
+    vk::DeviceSize MaxBindlessBufferRange = 0;
     vk::raii::SurfaceKHR Surface = nullptr;
     vk::Extent2D SwapChainExtent = {};
     vk::SurfaceFormatKHR SwapChainSurfaceFormat = {};

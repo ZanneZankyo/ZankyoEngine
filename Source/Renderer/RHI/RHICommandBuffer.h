@@ -19,6 +19,7 @@ public:
     virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex) = 0;
     virtual void EndRendering() = 0;
     virtual void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) = 0;
+    virtual void SetDrawResources(const ShaderTypes::RHIDrawResources& resources) = 0;
     virtual void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) = 0;
     virtual void SetScissor(const AABB2i& rect) = 0;
     virtual void Draw(int vertexCount, int instanceCount, int firstVertexId = 0, int firstInstanceId = 0) = 0;

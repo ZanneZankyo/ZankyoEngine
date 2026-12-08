@@ -10,6 +10,9 @@
 void VulkanCommandBuffer::Begin()
 {
     CommandBuffer.begin({});
+    Vulkan* rhi = Vulkan::GetInstance();
+    CommandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, rhi->GetBindlessPipelineLayout(),
+        0, rhi->GetBindlessSet(), {});
 }
 
 void VulkanCommandBuffer::End()
@@ -80,6 +83,12 @@ void VulkanCommandBuffer::BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipe
 {
     VulkanGraphicsPipeline* vulkanGraphicsPipeline = static_cast<VulkanGraphicsPipeline*>(graphicsPipeline);
     CommandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *vulkanGraphicsPipeline->GetGraphicsPipeline());
+}
+
+void VulkanCommandBuffer::SetDrawResources(const ShaderTypes::RHIDrawResources& resources)
+{
+    CommandBuffer.pushConstants(Vulkan::GetInstance()->GetBindlessPipelineLayout(),
+        vk::ShaderStageFlagBits::eAllGraphics, 0, sizeof(resources), &resources);
 }
 
 void VulkanCommandBuffer::SetViewPort(const AABB2f& rect, float nearPlane, float farPlane)

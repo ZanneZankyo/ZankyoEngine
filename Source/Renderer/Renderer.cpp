@@ -39,6 +39,13 @@ Renderer::~Renderer()
 
 void Renderer::Render()
 {
+    BeginRender();
+    RecordRegisteredRenderCommands();
+    SubmitAndEndRender();
+}
+
+void Renderer::BeginRender()
+{
     RHI* rhi = RHI::GetInstance();
     
     RHIFence* drawFence = InFlightFences[FrameIndex].Get();
@@ -53,32 +60,59 @@ void Renderer::Render()
     {
         return;
     }
-    const uint32 swapChainIndex = *imageIndex;
+    SwapChainIndex = *imageIndex;
     
     RHICommandBuffer& commandBuffer = *rhi->GetCommandBuffer(FrameIndex);
     commandBuffer.Begin();
     
-    RHITexture* renderTarget = rhi->GetSwapChainTexture(swapChainIndex);
+    RHITexture* renderTarget = rhi->GetSwapChainTexture(SwapChainIndex);
     commandBuffer.TransitionImageLayout(renderTarget,
         RHIImageLayout::Undefined, RHIImageLayout::ColorAttachment,
         RHIAccessMask::None, RHIAccessMask::ColorAttachmentWrite,
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::ColorAttachmentOutput);
-    commandBuffer.BeginRendering(renderTarget, swapChainIndex);
-    
-    RHIGraphicsPipelineDesc graphicsPipelineDesc;
-    std::string spvFilePath = "Shaders/Engine/Triangle.spv";
-    graphicsPipelineDesc.VertexShader = rhi->CreateShaderModule(spvFilePath, RHIShaderType::Vertex);
-    graphicsPipelineDesc.PixelShader = rhi->CreateShaderModule(spvFilePath, RHIShaderType::Pixel);
-    graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-    RHIGraphicsPipeline* graphicsPipeline = rhi->CreateGraphicsPipeline(graphicsPipelineDesc);
-    commandBuffer.BindGraphicsPipeline(graphicsPipeline);
+    commandBuffer.BeginRendering(renderTarget, SwapChainIndex);
+}
 
-    // Dynamic renderings
+void Renderer::RecordRegisteredRenderCommands()
+{
+    RHI* rhi = RHI::GetInstance();
+    RHICommandBuffer& commandBuffer = *rhi->GetCommandBuffer(FrameIndex);
+    for (RenderCommand& renderCommand : RenderCommands)
+    {
+        if (renderCommand)
+        {
+            renderCommand(*this, commandBuffer);
+        }
+    }
+}
+
+void Renderer::SetFullScreenView() const
+{
+    RHI* rhi = RHI::GetInstance();
+    RHICommandBuffer& commandBuffer = *rhi->GetCommandBuffer(FrameIndex);
+    RHITexture* renderTarget = rhi->GetSwapChainTexture(SwapChainIndex);
     const auto& extent = renderTarget->GetDesc().Dimension;
-    commandBuffer.SetViewPort({{0.0f, 0.0f}, {static_cast<float>(extent.x), static_cast<float>(extent.y)}}, 0.0f, 1.0f);
-    commandBuffer.SetScissor({{0, 0}, {static_cast<int>(extent.x), static_cast<int>(extent.y)}});
-    commandBuffer.Draw(3, 1);
+    const Vector2u frameBufferExtent = rhi->GetFrameBufferSize();
+    commandBuffer.SetViewPort(
+    {
+        {0.0f, 0.0f}, 
+        {static_cast<float>(frameBufferExtent.x), static_cast<float>(frameBufferExtent.y)}
+    }, 
+        0.0f, 1.0f);
+    commandBuffer.SetScissor({
+        {0, 0}, 
+{static_cast<int>(frameBufferExtent.x), static_cast<int>(frameBufferExtent.y)}
+    });
+}
 
+void Renderer::SubmitAndEndRender()
+{
+    RHI* rhi = RHI::GetInstance();
+    RHICommandBuffer& commandBuffer = *rhi->GetCommandBuffer(FrameIndex);
+    RHITexture* renderTarget = rhi->GetSwapChainTexture(SwapChainIndex);
+    RHIFence* drawFence = InFlightFences[FrameIndex].Get();
+    RHISemaphore* presentCompleteSemaphore = PresentCompleteSemaphores[FrameIndex].Get();
+    
     commandBuffer.EndRendering();
     commandBuffer.TransitionImageLayout(renderTarget,
         RHIImageLayout::ColorAttachment, RHIImageLayout::PresentSrc,
@@ -86,10 +120,17 @@ void Renderer::Render()
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::BottomOfPipe);
     commandBuffer.End();
     
+    RenderCommands.clear();
+    
     drawFence->Reset();
-    rhi->Submit(&commandBuffer, presentCompleteSemaphore, drawFence, swapChainIndex);
+    rhi->Submit(&commandBuffer, presentCompleteSemaphore, drawFence, SwapChainIndex);
     
     FrameIndex = (FrameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
+}
+
+void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
+{
+    RenderCommands.push_back(std::move(renderCommand));
 }
 
 Renderer* Renderer::GetInstance()

@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Shaders\ShaderTypes.h" />
     <ClInclude Include="Source\Engine\Defines.h" />
     <ClInclude Include="Source\Engine\File.h" />
     <ClInclude Include="Source\Engine\Input.h" />
@@ -38,14 +39,18 @@
     <ClInclude Include="Source\Platform\Windows\WindowsIncludes.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsUtils.h" />
     <ClInclude Include="Source\Platform\Windows\WindowsApplication.h" />
+    <ClInclude Include="Source\Renderer\Primitive.h" />
     <ClInclude Include="Source\Renderer\Renderer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHI.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHIBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHICommandBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIGraphicsPipeline.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIShaderModule.h" />
+    <ClInclude Include="Source\Renderer\RHI\RHISync.h" />
     <ClInclude Include="Source\Renderer\RHI\RHITexture.h" />
     <ClInclude Include="Source\Renderer\RHI\RHITypes.h" />
     <ClInclude Include="Source\Renderer\RHI\RHIVertexInput.h" />
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanCommandBuffer.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanIncludes.h" />
@@ -54,7 +59,6 @@
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanSync.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTexture.h" />
     <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanTypes.h" />
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanVertexInput.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Engine\File.cpp" />
@@ -72,13 +76,14 @@
     <ClCompile Include="Source\Renderer\RHI\Vulkan\VulkanGraphicsPipeline.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Shader\" />
-  </ItemGroup>
-  <ItemGroup>
+    <None Include="Shaders\BindlessData.slangh" />
     <None Include="Shaders\Triangle.slang" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Shaders\InstancedMeshes.slang" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Shader\" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
@@ -133,25 +138,25 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
+    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(ProjectDir)Shaders;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
+    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(ProjectDir)Shaders;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
+    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(ProjectDir)Shaders;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(IncludePath)</IncludePath>
+    <IncludePath>$(VULKAN_SDK)\Include;$(ProjectDir)Source;$(ProjectDir)Shaders;$(IncludePath)</IncludePath>
     <LibraryPath>$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)Temp\Lib\$(Platform)\$(Configuration)\</OutDir>

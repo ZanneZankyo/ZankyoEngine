@@ -1,6 +1,9 @@
 #include "RHI.h"
 
+#include "RHIBuffer.h"
+#include "RHIGraphicsPipeline.h"
 #include "RHIShaderModule.h"
+#include "RHISync.h"
 #include "Engine/File.h"
 
 namespace
@@ -24,9 +27,9 @@ RHI::~RHI()
     }
 }
 
-RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath, const RHIShaderType shaderType)
+RHIShaderModule* RHI::GetOrCreateShaderModule(std::string& spvFilePath, const RHIShaderType shaderType)
 {
-    std::unordered_map<std::string, RHIShaderModule*>* shaderLibrary = nullptr;
+    std::unordered_map<std::string, UniquePtr<RHIShaderModule>>* shaderLibrary = nullptr;
     switch (shaderType) {
     case RHIShaderType::Vertex:
         shaderLibrary = &VertexShaderModules;
@@ -43,12 +46,12 @@ RHIShaderModule* RHI::CreateShaderModule(std::string& spvFilePath, const RHIShad
     auto found = shaderLibrary->find(spvFilePath);
     if (found != shaderLibrary->end())
     {
-        return found->second;
+        return found->second.Get();
     }
     else
     {
         auto byteCode = File::ReadFileToBuffer(spvFilePath);
-        RHIShaderModule* shaderModule = CreateShaderModule(byteCode, shaderType);
+        RHIShaderModule* shaderModule = GetOrCreateShaderModule(byteCode, shaderType);
         (*shaderLibrary)[spvFilePath] = shaderModule;
         shaderModule->spvFilePath = spvFilePath;
         return shaderModule;

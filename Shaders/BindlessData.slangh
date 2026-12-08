@@ -1,0 +1,28 @@
+#ifndef RHI_BINDLESS_SLANGH
+#define RHI_BINDLESS_SLANGH
+
+#include "ShaderTypes.h"
+
+[[vk::binding(0, 0)]]
+ByteAddressBuffer gBuffers[];
+
+[[vk::push_constant]]
+ConstantBuffer<RHIDrawResources> gDrawResources;
+
+struct RHIPackedVertex
+{
+    float3 Position;
+    float3 Color;
+};
+
+RHIPackedVertex LoadVertex(uint vertexIndex)
+{
+    const uint buffer = NonUniformResourceIndex(gDrawResources.VertexBufferIndex);
+    const uint offset = vertexIndex * 24;
+    RHIPackedVertex vertex;
+    vertex.Position = asfloat(gBuffers[buffer].Load3(offset));
+    vertex.Color = asfloat(gBuffers[buffer].Load3(offset + 12));
+    return vertex;
+}
+
+#endif

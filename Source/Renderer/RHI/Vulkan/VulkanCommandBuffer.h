@@ -22,6 +22,7 @@ public:
     void BeginRendering(RHITexture* texture, uint32 swapChainIndex) override;
     void EndRendering() override;
     void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) override;
+    void SetDrawResources(const ShaderTypes::RHIDrawResources& resources) override;
     void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) override;
     void SetScissor(const AABB2i& rect) override;
     void Draw(int vertexCount, int instanceCount, int firstVertexId, int firstInstanceId) override;

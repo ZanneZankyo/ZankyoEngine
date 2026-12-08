@@ -1,21 +1,33 @@
 #pragma once
-#include "EngineCore.h"
+#include <functional>
 
+#include "EngineCore.h"
+#include "RHI/RHI.h"
 #include <vector>
 
+class RHICommandBuffer;
+class RHIBuffer;
 class RHISemaphore;
 class RHIFence;
 
 class Renderer
 {
+    using RenderCommand = std::function<void(Renderer&, RHICommandBuffer&)>;
 public:
     Renderer();
     ~Renderer();
     void Render();
-    
+    void BeginRender();
+    void RecordRegisteredRenderCommands();
+    void SetFullScreenView() const;
+    void SubmitAndEndRender();
+    void RegisterRenderCommand(RenderCommand&& renderCommand);
+
     static Renderer* GetInstance();
 private:
     std::vector<UniquePtr<RHISemaphore>> PresentCompleteSemaphores;
     std::vector<UniquePtr<RHIFence>> InFlightFences;
     uint32 FrameIndex = 0;
+    uint32 SwapChainIndex = 0;
+    std::vector<RenderCommand> RenderCommands;
 };

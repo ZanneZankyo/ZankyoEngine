@@ -3,6 +3,8 @@
 #ifdef RHI_VULKAN
 
 #include <array>
+#include <stdexcept>
+#include <vector>
 
 #include "../RHITypes.h"
 #include "VulkanIncludes.h"
@@ -195,6 +197,86 @@ inline vk::PipelineStageFlags2 ToVulkanType(const RHIPipelineStateMask stageMask
         flags |= vk::PipelineStageFlagBits2::eBottomOfPipe;
     }
     return flags;
+}
+
+inline vk::VertexInputRate ToVulkanType(const RHIVertexInputRate inputRate)
+{
+    switch (inputRate) {
+    case RHIVertexInputRate::Vertex:
+        return vk::VertexInputRate::eVertex;
+    case RHIVertexInputRate::Instance:
+        return vk::VertexInputRate::eInstance;
+    }
+    return vk::VertexInputRate::eVertex;
+}
+
+inline vk::Format ToVulkanType(const RHIFormat format)
+{
+    switch (format) {
+    case RHIFormat::R32G32float:
+        return vk::Format::eR32G32Sfloat;
+    case RHIFormat::R32G32B32float:
+        return vk::Format::eR32G32B32Sfloat;
+    case RHIFormat::R32G32B32A32float:
+        return vk::Format::eR32G32B32A32Sfloat;
+    case RHIFormat::R32uint:
+        return vk::Format::eR32Uint;
+    case RHIFormat::D24S8:
+        return vk::Format::eD24UnormS8Uint;
+    }
+    return vk::Format::eR32Uint;
+}
+
+inline vk::VertexInputBindingDescription ToVulkanType(const RHIVertexInputBindingDesc desc)
+{
+    return {
+        .binding = desc.Binding,
+        .stride = desc.Stride,
+        .inputRate = ToVulkanType(desc.InputRate)
+    };
+}
+
+inline vk::VertexInputAttributeDescription ToVulkanType(const RHIVertexInputAttributeDesc desc)
+{
+    return {
+        .location = desc.Location,
+        .binding = desc.Binding,
+        .format = ToVulkanType(desc.Format),
+        .offset = desc.Offset
+    };
+}
+
+inline std::vector<vk::VertexInputAttributeDescription> ToVulkanType(const std::vector<RHIVertexInputAttributeDesc>& descs)
+{
+    std::vector<vk::VertexInputAttributeDescription> attributes;
+    attributes.reserve(descs.size());
+    for (const auto& desc : descs)
+    {
+        attributes.push_back(ToVulkanType(desc));
+    }
+    return attributes;
+}
+
+inline vk::BufferUsageFlags ToVulkanType(const RHIBufferUsage usage)
+{
+    switch (usage)
+    {
+    case RHIBufferUsage::VertexBuffer:
+        return vk::BufferUsageFlagBits::eVertexBuffer;
+    case RHIBufferUsage::StorageBuffer:
+        return vk::BufferUsageFlagBits::eStorageBuffer;
+    }
+    throw std::invalid_argument("Unsupported RHI buffer usage");
+}
+
+inline vk::SharingMode ToVulkanType(const RHIBufferSharingMode sharingMode)
+{
+    switch (sharingMode)
+    {
+    case RHIBufferSharingMode::Exclusive:
+        return vk::SharingMode::eExclusive;
+    }
+    throw std::invalid_argument("Unsupported RHI buffer sharing mode");
 }
 
 #endif

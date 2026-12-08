@@ -1,31 +1,23 @@
-static float2 positions[3] = float2[](
-    float2(0.5, 0.5),
-    float2(0.0, -0.5),
-    float2(-0.5, 0.5)
-);
+#include "Bindless.slangh"
 
-static float3 colors[3] = float3[](
-    float3(1.0, 0.0, 0.0),
-    float3(0.0, 1.0, 0.0),
-    float3(0.0, 0.0, 1.0)
-);
-
-struct OutputVS {
-    float3 color;
-    float4 position : SV_Position;
+struct VSOutput
+{
+    float4 Position : SV_Position;
+    float3 Color;
 };
 
 [shader("vertex")]
-OutputVS MainVS(uint vertexIndex : SV_VertexID) {
-    OutputVS output;
-    output.position = float4(positions[vertexIndex], 0.0, 1.0);
-    output.color = colors[vertexIndex];
+VSOutput MainVS(uint vertexIndex : SV_VertexID) {
+    const RHIPackedVertex vertex = LoadVertex(vertexIndex);
+    VSOutput output;
+    output.Position = float4(vertex.Position, 1.0);
+    output.Color = vertex.Color;
     return output;
 }
 
 [shader("fragment")]
-float4 MainPS(OutputVS vertexInput) : SV_Target
+float4 MainPS(VSOutput vertexInput) : SV_Target
 {
-    float3 color = vertexInput.color;
+    float3 color = vertexInput.Color;
     return float4(color, 1.0);
 }

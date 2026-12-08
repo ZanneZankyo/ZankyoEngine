@@ -106,8 +106,20 @@
     <ClInclude Include="Source\Renderer\RHI\RHIVertexInput.h">
       <Filter>Source\Renderer\RHI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanVertexInput.h">
+    <ClInclude Include="Source\Renderer\RHI\RHIBuffer.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\Vulkan\VulkanBuffer.h">
       <Filter>Source\Renderer\RHI\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\RHI\RHISync.h">
+      <Filter>Source\Renderer\RHI</Filter>
+    </ClInclude>
+    <ClInclude Include="Shaders\ShaderTypes.h">
+      <Filter>Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer\Primitive.h">
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -182,6 +194,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Triangle.slang">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="Shaders\BindlessData.slangh">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>
