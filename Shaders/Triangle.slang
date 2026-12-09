@@ -6,7 +6,7 @@ struct VSOutput
     float3 Color;
 };
 
-static float gGridSize = 100.f;
+static float gGridSize = 1000.f;
 
 [shader("vertex")]
 VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID) 
