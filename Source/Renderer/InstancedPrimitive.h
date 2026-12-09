@@ -9,9 +9,12 @@ public:
     bool SetInstancePosition(const uint32 instanceId, const Vector3f& position);
     bool SetInstanceDirection(const uint32 instanceId, const Vector3f& direction);
     bool SetInstanceScale(const uint32 instanceId, const float uniformScale);
+    ShaderTypes::InstanceData& GetInstance(const uint32 instanceId) { return InstanceData[instanceId]; }
+    void MarkDirty() { IsDirty = true; }
     
     virtual RHIBuffer* GetInstanceBuffer() override;
     int GetInstanceCount() const override { return static_cast<int>(InstanceData.size()); }
+    void Reserve(int size) { InstanceData.reserve(size); };
 
 private:
     bool IsDirty = true;

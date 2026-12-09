@@ -18,7 +18,7 @@ public:
     virtual RHIBuffer* GetInstanceBuffer() { return nullptr; }
     
     int GetVertexCount() const { return VertexCount; }
-    int GetIndexCount() const { return VertexCount; }
+    int GetIndexCount() const { return IndexCount; }
     virtual int GetInstanceCount() const { return 1; }
 
     RHIGraphicsPipeline* GraphicsPipeline = nullptr;

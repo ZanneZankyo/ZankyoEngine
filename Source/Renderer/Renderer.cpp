@@ -183,7 +183,7 @@ void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
             if (IndexBuffer)
             {
                 commandBuffer.BindIndexBuffer(IndexBuffer);
-                commandBuffer.DrawIndexed(primitive.GetVertexCount(), primitive.GetInstanceCount());
+                commandBuffer.DrawIndexed(primitive.GetIndexCount(), primitive.GetInstanceCount());
             }
             else
             {

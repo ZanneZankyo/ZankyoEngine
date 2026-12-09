@@ -130,6 +130,9 @@
     <ClInclude Include="Source\Renderer\InstancedPrimitive.h">
       <Filter>Source\Renderer</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Renderer\View.h">
+      <Filter>Source\Renderer</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source">
@@ -201,6 +204,9 @@
       <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="Source\Renderer\InstancedPrimitive.cpp">
+      <Filter>Source\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer\View.cpp">
       <Filter>Source\Renderer</Filter>
     </ClCompile>
   </ItemGroup>

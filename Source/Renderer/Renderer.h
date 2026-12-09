@@ -25,6 +25,8 @@ public:
     void SubmitAndEndRender();
     void RegisterRenderCommand(RenderCommand&& renderCommand);
     void DrawPrimitiveInstanced(Primitive& primitive);
+    
+    void SetView();
 
     static Renderer* GetInstance();
 private:

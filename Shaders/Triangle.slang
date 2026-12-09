@@ -6,14 +6,18 @@ struct VSOutput
     float3 Color;
 };
 
+static float gGridSize = 100.f;
+
 [shader("vertex")]
 VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID) 
 {
     InstanceData data = LoadInstanceData(instanceIndex);
     float3 position = LoadVertex(vertexIndex); 
-    
+    float3 worldPosition = position + data.WorldPosition;
+    float3 clipPosition = worldPosition;
+    clipPosition.xy = ((clipPosition.xy / gGridSize) - float2(0.5f, 0.5f)) * 2.f;
     VSOutput output;
-    output.Position = float4(position + data.WorldPosition, 1.0);
+    output.Position = float4(clipPosition, 1.0);
     output.Color = LoadColor(vertexIndex);
     return output;
 }

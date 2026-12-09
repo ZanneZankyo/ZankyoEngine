@@ -44,6 +44,7 @@ SLANG_PUBLIC struct FrameConstants
     float3 CameraPosition;
     float Time;
     float DeltaTime;
+    float2 _padding;
     // float4x4 ScreenToWorld;
     //uint     instanceBufferIndex;
     //uint     visibleInstanceBufferIndex;
