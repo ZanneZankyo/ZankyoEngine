@@ -115,6 +115,9 @@
     <ClInclude Include="Source\Renderer\RHI\RHISync.h">
       <Filter>Source\Renderer\RHI</Filter>
     </ClInclude>
+    <ClInclude Include="Shaders\ShaderDefines.h">
+      <Filter>Shaders</Filter>
+    </ClInclude>
     <ClInclude Include="Shaders\ShaderTypes.h">
       <Filter>Shaders</Filter>
     </ClInclude>
@@ -214,9 +217,9 @@
     <None Include="Shaders\Triangle.slang">
       <Filter>Shaders</Filter>
     </None>
-    <None Include="Shaders\BindlessData.slangh">
+    <CustomBuild Include="Shaders\ShaderGlobals.slangh">
       <Filter>Shaders</Filter>
-    </None>
+    </CustomBuild>
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

@@ -41,6 +41,7 @@ public:
     Vector2u GetFrameBufferSize() override { return {SwapChainExtent.width, SwapChainExtent.height}; }
 
     vk::DescriptorSet GetBindlessSet() const { return *BindlessSet; }
+    vk::DescriptorSetLayout GetFrameConstantsSetLayout() const { return *FrameConstantsSetLayout; }
     vk::PipelineLayout GetBindlessPipelineLayout() const { return *BindlessPipelineLayout; }
     
     static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats);
@@ -53,10 +54,11 @@ public:
     vk::raii::Device& GetLogicalDevice() { return LogicalDevice; };
     size_t GetSwapChainTextureCount() override { return SwapChainImages.size(); };
     RHITexture* GetSwapChainTexture(uint32 index) override { return &SwapChainImages[index]; }
-    vk::raii::ImageView& GetSwapChainView(uint32 index) { return SwapChainImageViews[index]; }
+    RHITexture* GetSwapChainDepthStencilTexture(uint32 index) override { return &SwapChainDepthStencilTextures[index]; }
 
 private:
     friend class VulkanBuffer;
+    friend class VulkanCommandBuffer;
 
     struct RetiredBuffer
     {
@@ -66,6 +68,8 @@ private:
     };
 
     void CreateBindlessResources();
+    VulkanTexture CreateSwapChainDepthStencilTexture(vk::Extent2D extent);
+    std::optional<vk::BlendOp> GetAdvancedBlendOperation(const RHIBlendStates& states, bool dynamic) const;
     uint32 RegisterBindlessBuffer(vk::Buffer buffer, vk::DeviceSize size);
     void RetireBindlessBuffer(uint32 index, vk::raii::DeviceMemory&& memory, vk::raii::Buffer&& buffer) noexcept;
     void ReleaseCompletedBuffers() noexcept;
@@ -77,9 +81,14 @@ private:
     uint32_t QueueIndex = ~0;
     vk::raii::Device LogicalDevice = nullptr;
     vk::raii::Queue GraphicsQueue = nullptr;
+    bool DynamicBlendSupported = false;
+    bool AdvancedBlendSupported = false;
+    bool DynamicAdvancedBlendSupported = false;
+    bool AdvancedBlendMinusSupported = false;
     vk::raii::DescriptorSetLayout BindlessSetLayout = nullptr;
     vk::raii::DescriptorPool BindlessPool = nullptr;
     vk::raii::DescriptorSet BindlessSet = nullptr;
+    vk::raii::DescriptorSetLayout FrameConstantsSetLayout = nullptr;
     vk::raii::PipelineLayout BindlessPipelineLayout = nullptr;
     std::vector<uint32> FreeBindlessBufferIndices;
     std::vector<RetiredBuffer> RetiredBindlessBuffers;
@@ -88,13 +97,14 @@ private:
     vk::raii::SurfaceKHR Surface = nullptr;
     vk::Extent2D SwapChainExtent = {};
     vk::SurfaceFormatKHR SwapChainSurfaceFormat = {};
+    RHIFormat SwapChainDepthStencilFormat = RHIFormat::D24S8;
     vk::raii::SwapchainKHR SwapChain = nullptr;
     std::vector<VulkanTexture> SwapChainImages;
-    std::vector<vk::raii::ImageView> SwapChainImageViews;
+    std::vector<VulkanTexture> SwapChainDepthStencilTextures;
     std::vector<vk::raii::Semaphore> RenderFinishedSemaphores;
     vk::raii::CommandPool CommandPool = nullptr;
     VulkanCommandBuffer* CommandBuffer = nullptr;
-    std::vector<VulkanCommandBuffer*> CommandBuffers;
+    std::vector<UniquePtr<VulkanCommandBuffer>> CommandBuffers;
     
     std::vector<const char *> requiredDeviceExtension = { vk::KHRSwapchainExtensionName };
 };

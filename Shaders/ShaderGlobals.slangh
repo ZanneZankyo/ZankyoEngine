@@ -1,19 +1,17 @@
 #ifndef RHI_BINDLESS_SLANGH
 #define RHI_BINDLESS_SLANGH
 
+#include "ShaderDefines.h"
 #include "ShaderTypes.h"
-
-[[vk::binding(0, 0)]]
-ByteAddressBuffer gBuffers[];
 
 [[vk::push_constant]]
 ConstantBuffer<RHIDrawResources> gDrawResources;
 
-struct RHIPackedVertex
-{
-    float3 Position;
-    float3 Color;
-};
+[[vk::binding(0, 0)]]
+ByteAddressBuffer gBuffers[];
+
+[[vk::binding(0, 1)]]
+ConstantBuffer<FrameConstants> gFrameConstants; 
 
 float3 LoadVertex(uint vertexIndex)
 {

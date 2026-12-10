@@ -3,10 +3,12 @@
 #include "RHI/RHICommandBuffer.h"
 #include "RHI/RHISync.h"
 #include "RHI/RHITexture.h"
+#include "ShaderDefines.h"
 
 #include <stdexcept>
 
 #include "InstancedPrimitive.h"
+#include "Engine/Time.h"
 
 namespace
 {
@@ -73,12 +75,21 @@ void Renderer::BeginRender()
         RHIAccessMask::None, RHIAccessMask::ColorAttachmentWrite,
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::ColorAttachmentOutput);
     commandBuffer.BeginRendering(renderTarget, SwapChainIndex);
+    
+    SetFrameConstants(*this, commandBuffer);
 }
 
 void Renderer::RecordRegisteredRenderCommands()
 {
     RHICommandBuffer& commandBuffer = GetCommandBuffer();
     IsRecordingCommandBuffer = true;
+    for (RenderCommand& viewRenderCommand : ViewRenderCommands)
+        {
+            if (viewRenderCommand)
+            {
+                viewRenderCommand(*this, commandBuffer);
+            }
+        }
     for (RenderCommand& primitiveRenderCommand : PrimitiveRenderCommands)
     {
         if (primitiveRenderCommand)
@@ -108,7 +119,7 @@ void Renderer::SetFullScreenView() const
         {0.0f, 0.0f}, 
         {static_cast<float>(frameBufferExtent.x), static_cast<float>(frameBufferExtent.y)}
     }, 
-        0.0f, 1.0f);
+        ShaderDefines::DepthNear, ShaderDefines::DepthFar);
     commandBuffer.SetScissor({
         {0, 0}, 
 {static_cast<int>(frameBufferExtent.x), static_cast<int>(frameBufferExtent.y)}
@@ -130,6 +141,7 @@ void Renderer::SubmitAndEndRender()
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::BottomOfPipe);
     commandBuffer.End();
     
+    ViewRenderCommands.clear();
     PrimitiveRenderCommands.clear();
     RenderCommands.clear();
     
@@ -206,9 +218,37 @@ void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
     }
 }
 
+void Renderer::SetView(const View& view)
+{
+    if (IsRecordingCommandBuffer)
+    {
+        RenderView = view;
+        SetFrameConstants(*this, GetCommandBuffer());
+    }
+    else
+    {
+        ViewRenderCommands.emplace_back(
+            [this, view](Renderer& renderer, RHICommandBuffer& commandBuffer)
+            {
+                RenderView = view;
+                SetFrameConstants(renderer, commandBuffer);
+            });
+    }
+}
+
 Renderer* Renderer::GetInstance()
 {
     return sInstance;
+}
+
+void Renderer::SetFrameConstants(Renderer& renderer, RHICommandBuffer& commandBuffer)
+{
+    ShaderTypes::FrameConstants frameConstants = {
+        .ViewProjMatrix = RenderView.GetViewProjMatrix(), 
+        .CameraPosition = RenderView.ViewPosition, 
+        .Time = Time::GetTime()
+    };
+    commandBuffer.SetFrameConstants(frameConstants);
 }
 
 RHICommandBuffer& Renderer::GetCommandBuffer() const

@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <iostream>
+#include <iterator>
+#include <limits>
 #include <map>
 #include <stdexcept>
 
@@ -26,6 +28,11 @@ Vulkan::Vulkan()
 	CreateRHIInstance();
 	CreateSurface();
 	PickPhysicalDevice();
+	const auto formatFeatures = PhysicalDevice.getFormatProperties(ToVulkanType(SwapChainDepthStencilFormat)).optimalTilingFeatures;
+	if (!(formatFeatures & vk::FormatFeatureFlagBits::eDepthStencilAttachment))
+	{
+		SwapChainDepthStencilFormat = RHIFormat::D32S8;
+	}
 	CreateLogicalDevice();
 	CreateBindlessResources();
 	ResizeSwapChains();
@@ -64,29 +71,16 @@ void Vulkan::CreateRHIInstance()
 		.apiVersion         = vk::ApiVersion14
 	};
 
-#ifdef NDEBUG
-	constexpr bool enableValidationLayers = false;
-#else
-	constexpr bool enableValidationLayers = true;
-	
+	std::vector<char const*> requiredLayers;
+#ifndef NDEBUG
 	auto extensions = Context.enumerateInstanceExtensionProperties();
 	std::cout << "available extensions:\n";
 	for (const auto& extension : extensions) 
 	{
 		std::cout << '\t' << extension.extensionName << '\n';
 	}
-	
-	const std::vector<char const*> validationLayers = 
-	{
-		"VK_LAYER_KHRONOS_validation"
-	};
+	requiredLayers.push_back("VK_LAYER_KHRONOS_validation");
 #endif
-	
-	std::vector<char const*> requiredLayers;
-	if (enableValidationLayers)
-	{
-		requiredLayers.assign(validationLayers.begin(), validationLayers.end());
-	}
 	
 	// Check if the required layers are supported by the Vulkan implementation.
 	auto layerProperties = Context.enumerateInstanceLayerProperties();
@@ -253,12 +247,49 @@ void Vulkan::CreateLogicalDevice()
 		throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
 	}
 
+	const auto availableExtensions = PhysicalDevice.enumerateDeviceExtensionProperties();
+	const auto hasExtension = [&availableExtensions](const char* name)
+	{
+		return std::ranges::any_of(availableExtensions, [name](const auto& extension)
+		{
+			return strcmp(extension.extensionName, name) == 0;
+		});
+	};
+	const auto blendFeatures = PhysicalDevice.getFeatures2<vk::PhysicalDeviceFeatures2,
+		vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT, vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT>();
+	const auto& dynamicBlend = blendFeatures.get<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+	auto enabledExtensions = requiredDeviceExtension;
+	DynamicBlendSupported = hasExtension(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME) &&
+		dynamicBlend.extendedDynamicState3ColorBlendEnable && dynamicBlend.extendedDynamicState3ColorBlendEquation &&
+		dynamicBlend.extendedDynamicState3ColorWriteMask;
+	if (DynamicBlendSupported)
+	{
+		enabledExtensions.push_back(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
+	}
+	if (hasExtension(VK_EXT_BLEND_OPERATION_ADVANCED_EXTENSION_NAME) &&
+	    blendFeatures.get<vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT>().advancedBlendCoherentOperations)
+	{
+		const auto properties = PhysicalDevice.getProperties2<vk::PhysicalDeviceProperties2,
+			vk::PhysicalDeviceBlendOperationAdvancedPropertiesEXT>();
+		const auto& advancedBlend = properties.get<vk::PhysicalDeviceBlendOperationAdvancedPropertiesEXT>();
+		AdvancedBlendSupported = advancedBlend.advancedBlendMaxColorAttachments >= 1;
+		AdvancedBlendMinusSupported = advancedBlend.advancedBlendAllOperations;
+		if (AdvancedBlendSupported)
+		{
+			enabledExtensions.push_back(VK_EXT_BLEND_OPERATION_ADVANCED_EXTENSION_NAME);
+		}
+	}
+	DynamicAdvancedBlendSupported = DynamicBlendSupported && AdvancedBlendSupported &&
+		dynamicBlend.extendedDynamicState3ColorBlendAdvanced;
+
 	// query for Vulkan 1.3 features
 	vk::StructureChain<vk::PhysicalDeviceFeatures2,
 	                   vk::PhysicalDeviceVulkan11Features,
 	                   vk::PhysicalDeviceVulkan12Features,
 	                   vk::PhysicalDeviceVulkan13Features,
-	                   vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>
+	                   vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
+	                   vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT,
+	                   vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT>
 	    featureChain = {
 	        {},                                    // vk::PhysicalDeviceFeatures2
 	        {.shaderDrawParameters = true},        // vk::PhysicalDeviceVulkan11Features
@@ -271,8 +302,23 @@ void Vulkan::CreateLogicalDevice()
 	            .runtimeDescriptorArray = true
 	        },
 	        {.synchronization2 = true, .dynamicRendering = true}, // vk::PhysicalDeviceVulkan13Features
-	        {.extendedDynamicState = true}         // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+	        {.extendedDynamicState = true},        // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+	        {
+	            .extendedDynamicState3ColorBlendEnable = DynamicBlendSupported,
+	            .extendedDynamicState3ColorBlendEquation = DynamicBlendSupported,
+	            .extendedDynamicState3ColorWriteMask = DynamicBlendSupported,
+	            .extendedDynamicState3ColorBlendAdvanced = DynamicAdvancedBlendSupported
+	        },
+	        {.advancedBlendCoherentOperations = AdvancedBlendSupported}
 	    };
+	if (!DynamicBlendSupported)
+	{
+		featureChain.unlink<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+	}
+	if (!AdvancedBlendSupported)
+	{
+		featureChain.unlink<vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT>();
+	}
 
 	// create a Device
 	float                     queuePriority = 0.5f;
@@ -285,8 +331,8 @@ void Vulkan::CreateLogicalDevice()
 		.pNext                   = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
 		.queueCreateInfoCount    = 1,
 		.pQueueCreateInfos       = &deviceQueueCreateInfo,
-		.enabledExtensionCount   = static_cast<uint32_t>(requiredDeviceExtension.size()),
-		.ppEnabledExtensionNames = requiredDeviceExtension.data()
+		.enabledExtensionCount   = static_cast<uint32_t>(enabledExtensions.size()),
+		.ppEnabledExtensionNames = enabledExtensions.data()
 	};
 	
 	LogicalDevice = vk::raii::Device(PhysicalDevice, deviceCreateInfo);
@@ -303,7 +349,7 @@ void Vulkan::CreateBindlessResources()
 	    1024u,
 	    limits.maxPerStageDescriptorUpdateAfterBindStorageBuffers,
 	    limits.maxDescriptorSetUpdateAfterBindStorageBuffers,
-	    limits.maxPerStageUpdateAfterBindResources,
+	    limits.maxPerStageUpdateAfterBindResources - 1, // Reserve one resource for frame constants.
 	    limits.maxUpdateAfterBindDescriptorsInAllPools
 	});
 	if (capacity == 0)
@@ -352,14 +398,26 @@ void Vulkan::CreateBindlessResources()
 	});
 	BindlessSet = std::move(sets.front());
 
+	// ShaderGlobals.slangh declares gFrameConstants at set 1, binding 0.
+	const vk::DescriptorSetLayoutBinding frameConstantsBinding{
+		.binding = 0,
+		.descriptorType = vk::DescriptorType::eUniformBufferDynamic,
+		.descriptorCount = 1,
+		.stageFlags = vk::ShaderStageFlagBits::eAllGraphics
+	};
+	FrameConstantsSetLayout = vk::raii::DescriptorSetLayout(LogicalDevice, {
+		.bindingCount = 1,
+		.pBindings = &frameConstantsBinding
+	});
+	const vk::DescriptorSetLayout setLayouts[] = {setLayout, *FrameConstantsSetLayout};
 	const vk::PushConstantRange drawResources{
 		.stageFlags = vk::ShaderStageFlagBits::eAllGraphics,
 		.offset = 0,
 		.size = sizeof(ShaderTypes::RHIDrawResources)
 	};
 	BindlessPipelineLayout = vk::raii::PipelineLayout(LogicalDevice, {
-		.setLayoutCount = 1,
-		.pSetLayouts = &setLayout,
+		.setLayoutCount = static_cast<uint32>(std::size(setLayouts)),
+		.pSetLayouts = setLayouts,
 		.pushConstantRangeCount = 1,
 		.pPushConstantRanges = &drawResources
 	});
@@ -409,10 +467,10 @@ bool Vulkan::CreateSwapChain()
 		vk::raii::SwapchainKHR newSwapChain(LogicalDevice, swapChainCreateInfo);
 		const auto images = newSwapChain.getImages();
 		std::vector<VulkanTexture> textures;
-		std::vector<vk::raii::ImageView> imageViews;
+		std::vector<VulkanTexture> depthStencilTextures;
 		std::vector<vk::raii::Semaphore> renderFinishedSemaphores;
 		textures.reserve(images.size());
-		imageViews.reserve(images.size());
+		depthStencilTextures.reserve(images.size());
 		renderFinishedSemaphores.reserve(images.size());
 
 		RHITextureDesc desc;
@@ -428,14 +486,14 @@ bool Vulkan::CreateSwapChain()
 		};
 		for (const auto image : images)
 		{
-			textures.emplace_back(image, desc);
 			imageViewCreateInfo.image = image;
-			imageViews.emplace_back(LogicalDevice, imageViewCreateInfo);
+			textures.emplace_back(image, vk::raii::ImageView(LogicalDevice, imageViewCreateInfo), desc);
+			depthStencilTextures.emplace_back(CreateSwapChainDepthStencilTexture(extent));
 			renderFinishedSemaphores.emplace_back(LogicalDevice, vk::SemaphoreCreateInfo{});
 		}
 
-		SwapChainImageViews = std::move(imageViews);
 		SwapChainImages = std::move(textures);
+		SwapChainDepthStencilTextures = std::move(depthStencilTextures);
 		SwapChain = std::move(newSwapChain);
 		RenderFinishedSemaphores = std::move(renderFinishedSemaphores);
 		SwapChainExtent = extent;
@@ -456,6 +514,44 @@ bool Vulkan::CreateSwapChain()
 	}
 }
 
+VulkanTexture Vulkan::CreateSwapChainDepthStencilTexture(vk::Extent2D extent)
+{
+	const auto format = ToVulkanType(SwapChainDepthStencilFormat);
+	vk::raii::DeviceMemory memory = nullptr;
+	vk::raii::Image image(LogicalDevice, {
+		.imageType = vk::ImageType::e2D,
+		.format = format,
+		.extent = {extent.width, extent.height, 1},
+		.mipLevels = 1,
+		.arrayLayers = 1,
+		.samples = vk::SampleCountFlagBits::e1,
+		.tiling = vk::ImageTiling::eOptimal,
+		.usage = vk::ImageUsageFlagBits::eDepthStencilAttachment,
+		.sharingMode = vk::SharingMode::eExclusive,
+		.initialLayout = vk::ImageLayout::eUndefined
+	});
+	const auto requirements = image.getMemoryRequirements();
+	memory = vk::raii::DeviceMemory(LogicalDevice, {
+		.allocationSize = requirements.size,
+		.memoryTypeIndex = FindMemoryType(requirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+	});
+	image.bindMemory(*memory, 0);
+	vk::raii::ImageView view(LogicalDevice, {
+		.image = *image,
+		.viewType = vk::ImageViewType::e2D,
+		.format = format,
+		.subresourceRange = {
+			.aspectMask = GetVulkanImageAspects(SwapChainDepthStencilFormat),
+			.levelCount = 1,
+			.layerCount = 1
+		}
+	});
+	return VulkanTexture(std::move(memory), std::move(image), std::move(view), {
+		.Dimension = {extent.width, extent.height},
+		.Format = SwapChainDepthStencilFormat
+	});
+}
+
 RHIShaderModule* Vulkan::GetOrCreateShaderModule(const std::vector<int8>& spvByteCode, const RHIShaderType shaderType)
 {
 	vk::ShaderModuleCreateInfo createInfo{
@@ -473,19 +569,85 @@ RHIShaderModule* Vulkan::GetOrCreateShaderModule(const std::vector<int8>& spvByt
 	throw std::invalid_argument("Vulkan::CreateShaderModule - invalid shader type");
 }
 
+std::optional<vk::BlendOp> Vulkan::GetAdvancedBlendOperation(const RHIBlendStates& states, bool dynamic) const
+{
+	const auto isAdvanced = [](RHIBlendOperation operation)
+	{
+		return operation == RHIBlendOperation::Multiply || operation == RHIBlendOperation::Minus;
+	};
+	if (!states.BlendStateEnabled || (!isAdvanced(states.ColorBlendOperation) && !isAdvanced(states.AlphaBlendOperation)))
+	{
+		return std::nullopt;
+	}
+	if (states.ColorBlendOperation != states.AlphaBlendOperation)
+	{
+		throw std::invalid_argument("Vulkan advanced blending requires the same color and alpha operations");
+	}
+	if (!(dynamic ? DynamicAdvancedBlendSupported : AdvancedBlendSupported) ||
+	    (states.ColorBlendOperation == RHIBlendOperation::Minus && !AdvancedBlendMinusSupported))
+	{
+		throw std::runtime_error("The Vulkan device does not support the requested coherent advanced blend operation");
+	}
+	return ToVulkanType(states.ColorBlendOperation);
+}
+
 RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipelineDesc& desc)
 {
-	const std::string cacheKey = desc.Name/* + '/' + vk::to_string(SwapChainSurfaceFormat.format)*/;
-	auto found = GraphicsPipelines.find(cacheKey);
-	if (found != GraphicsPipelines.end())
+	auto blendStates = desc.DynamicStates.BlendStates;
+	blendStates.BlendStateEnabled = blendStates.BlendStateEnabled;
+	const VulkanGraphicsPipeline::States states{
+		.Blend = blendStates,
+		.Depth = desc.DynamicStates.DepthStates,
+		.Stencil = desc.DynamicStates.StencilState,
+		.UseDynamicDepthStencilStates = desc.UseDynamicDepthStencilStates,
+		.UseDynamicBlendStates = desc.UseDynamicBlendStates
+	};
+	const auto [first, last] = GraphicsPipelines.equal_range(desc.Name);
+	for (auto it = first; it != last; ++it)
 	{
-		return found->second.Get();
+		auto* pipeline = static_cast<VulkanGraphicsPipeline*>(it->second.Get());
+		if (pipeline->GetStates() == states)
+		{
+			return pipeline;
+		}
 	}
-	
+
+	if (desc.UseDynamicBlendStates && !DynamicBlendSupported)
+	{
+		throw std::runtime_error("Dynamic blend states require Vulkan support for color blend enable, equation, and write mask");
+	}
+	GetAdvancedBlendOperation(blendStates, desc.UseDynamicBlendStates);
+
 	std::vector<vk::DynamicState> dynamicStates = {
 		vk::DynamicState::eViewport, 
 		vk::DynamicState::eScissor
 	};
+	if (desc.UseDynamicDepthStencilStates)
+	{
+		const vk::DynamicState depthStencilDynamicStates[] = {
+			vk::DynamicState::eDepthTestEnable,
+			vk::DynamicState::eDepthWriteEnable,
+			vk::DynamicState::eDepthCompareOp,
+			vk::DynamicState::eStencilTestEnable,
+			vk::DynamicState::eStencilOp,
+			vk::DynamicState::eStencilCompareMask,
+			vk::DynamicState::eStencilWriteMask,
+			vk::DynamicState::eStencilReference
+		};
+		dynamicStates.insert(dynamicStates.end(), std::begin(depthStencilDynamicStates), std::end(depthStencilDynamicStates));
+	}
+	if (desc.UseDynamicBlendStates)
+	{
+		dynamicStates.insert(dynamicStates.end(), {
+			vk::DynamicState::eColorBlendEnableEXT,
+			vk::DynamicState::eColorBlendEquationEXT,
+			vk::DynamicState::eColorWriteMaskEXT
+		});
+		if (DynamicAdvancedBlendSupported)
+		{
+			dynamicStates.push_back(vk::DynamicState::eColorBlendAdvancedEXT);
+		}
+	}
 
     vk::PipelineDynamicStateCreateInfo dynamicState{
 	    .dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()),
@@ -509,7 +671,7 @@ RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipeli
     vk::Viewport viewport{
 	    0.0f, 0.0f, 
     	static_cast<float>(SwapChainExtent.width), static_cast<float>(SwapChainExtent.height), 
-    	0.0f, 1.0f
+        ShaderDefines::DepthNear, ShaderDefines::DepthFar
     };
     vk::Rect2D   scissor{
 	    vk::Offset2D{0, 0}, 
@@ -537,11 +699,10 @@ RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipeli
 	    .rasterizationSamples = vk::SampleCountFlagBits::e1, 
     	.sampleShadingEnable = vk::False
     };
+	const auto depthStencil = ToVulkanType(states.Depth, states.Stencil);
+	const auto depthStencilFormat = ToVulkanType(SwapChainDepthStencilFormat);
     
-    vk::PipelineColorBlendAttachmentState colorBlendAttachment{
-        .blendEnable    = ToVulkanType(desc.DynamicStates.EnableBlend),
-        .colorWriteMask = ToVulkanType(desc.DynamicStates.ColorWriteMask)
-    };
+    const auto colorBlendAttachment = ToVulkanType(blendStates);
     
     vk::PipelineColorBlendStateCreateInfo colorBlending{
         .logicOpEnable = vk::False, 
@@ -573,6 +734,7 @@ RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipeli
 			.pViewportState      = &viewportState,
 			.pRasterizationState = &rasterizer,
 			.pMultisampleState   = &multisampling,
+			.pDepthStencilState  = &depthStencil,
 			.pColorBlendState    = &colorBlending,
 			.pDynamicState       = &dynamicState,
 			.layout              = *BindlessPipelineLayout,
@@ -580,16 +742,15 @@ RHIGraphicsPipeline* Vulkan::GetOrCreateGraphicsPipeline(const RHIGraphicsPipeli
 		},
 		{
 			.colorAttachmentCount = 1, 
-			.pColorAttachmentFormats = &SwapChainSurfaceFormat.format
+			.pColorAttachmentFormats = &SwapChainSurfaceFormat.format,
+			.depthAttachmentFormat = depthStencilFormat,
+			.stencilAttachmentFormat = depthStencilFormat
 		}
 	};
-	
-	//vk::raii::Pipeline graphicsPipeline = vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
-	VulkanGraphicsPipeline* graphicsPipeline = new VulkanGraphicsPipeline(vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>()));
-	
-	GraphicsPipelines[cacheKey] = graphicsPipeline;
-	
-	return graphicsPipeline;
+
+	UniquePtr<RHIGraphicsPipeline> graphicsPipeline(new VulkanGraphicsPipeline(
+		vk::raii::Pipeline(LogicalDevice, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>()), states));
+	return GraphicsPipelines.emplace(desc.Name, std::move(graphicsPipeline))->second.Get();
 }
 
 void Vulkan::CreateCommandPool()
@@ -603,6 +764,15 @@ void Vulkan::CreateCommandPool()
 
 void Vulkan::CreateCommandBuffers()
 {
+	const auto limits = PhysicalDevice.getProperties().limits;
+	const auto alignment = limits.minUniformBufferOffsetAlignment;
+	const auto frameConstantsStride = (sizeof(ShaderTypes::FrameConstants) + alignment - 1) / alignment * alignment;
+	if (sizeof(ShaderTypes::FrameConstants) > limits.maxUniformBufferRange ||
+	    frameConstantsStride > std::numeric_limits<uint32>::max())
+	{
+		throw std::runtime_error("FrameConstants exceeds the uniform buffer limits");
+	}
+
 	vk::CommandBufferAllocateInfo allocInfo{
 		.commandPool = CommandPool, 
 		.level = vk::CommandBufferLevel::ePrimary, 
@@ -612,7 +782,7 @@ void Vulkan::CreateCommandBuffers()
 	CommandBuffers.reserve(commandBuffers.size());
 	for (vk::raii::CommandBuffer& commandBuffer : commandBuffers)
 	{
-		CommandBuffers.emplace_back(new VulkanCommandBuffer(std::move(commandBuffer)));
+		CommandBuffers.emplace_back(new VulkanCommandBuffer(std::move(commandBuffer), static_cast<uint32>(frameConstantsStride)));
 	}
 }
 
@@ -628,7 +798,7 @@ RHIFence* Vulkan::CreateFence()
 
 RHIBuffer* Vulkan::CreateBuffer(const RHIBufferDesc& desc)
 {
-	const bool bindless = desc.Usage == RHIBufferUsage::StorageBuffer;
+	const bool bindless = HasAnyFlags(desc.Usage, RHIBufferUsageMask::StorageBuffer);
 	if (desc.ByteSize == 0 || (bindless && desc.ByteSize > MaxBindlessBufferRange))
 	{
 		throw std::invalid_argument("Invalid RHI buffer byte size");
@@ -704,7 +874,8 @@ void Vulkan::Submit(RHICommandBuffer* commandBuffer, RHISemaphore* PresentComple
 	VulkanSemaphore* vulkanPresentCompleteSemaphore = static_cast<VulkanSemaphore*>(PresentCompleteSemaphore);
 	const auto& renderFinishedSemaphore = *RenderFinishedSemaphores[SwapChainIndex];
 	VulkanFence* vulkanDrawFence = static_cast<VulkanFence*>(DrawFence);
-	vk::PipelineStageFlags waitDestinationStageMask( vk::PipelineStageFlagBits::eColorAttachmentOutput );
+	const auto waitDestinationStageMask = vk::PipelineStageFlagBits::eColorAttachmentOutput |
+	    vk::PipelineStageFlagBits::eEarlyFragmentTests | vk::PipelineStageFlagBits::eLateFragmentTests;
 	const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
 									  .pWaitSemaphores      = &*vulkanPresentCompleteSemaphore->GetSemaphore(),
 									  .pWaitDstStageMask    = &waitDestinationStageMask,
@@ -741,7 +912,7 @@ void Vulkan::ResizeSwapChains()
 
 void Vulkan::CleanUpSwapChains()
 {
-	SwapChainImageViews.clear();
+	SwapChainDepthStencilTextures.clear();
 	SwapChainImages.clear();
 	SwapChain = nullptr;
 	RenderFinishedSemaphores.clear();
@@ -827,7 +998,7 @@ Vulkan* Vulkan::GetInstance()
 
 RHICommandBuffer* Vulkan::GetCommandBuffer(uint32 frameIndex)
 {
-	return CommandBuffers[frameIndex];
+	return CommandBuffers[frameIndex].Get();
 }
 
 std::optional<uint32> Vulkan::GetNextSwapChainTexture(RHISemaphore* semaphore)

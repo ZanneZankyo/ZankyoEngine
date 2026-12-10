@@ -17,10 +17,17 @@ public:
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) = 0;
     //virtual void SetRenderTarget(RHITexture* texture);
-    virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex) = 0;
+    virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex,
+        RHIDepthStencilClearValue depthStencilClear = {}) = 0;
     virtual void EndRendering() = 0;
     virtual void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) = 0;
+    // Override the bound pipeline's defaults when the corresponding dynamic state is enabled.
+    virtual void SetBlendStates(const RHIBlendStates& states) = 0;
+    virtual void SetDepthStates(const RHIDepthStates& states) = 0;
+    virtual void SetStencilState(const RHIStencilState& state) = 0;
     virtual void BindIndexBuffer(RHIBuffer* indexBuffer) = 0;
+    // Applies to subsequent graphics draws in this recording.
+    virtual void SetFrameConstants(const ShaderTypes::FrameConstants& constants) = 0;
     virtual void SetDrawResources(const ShaderTypes::RHIDrawResources& resources) = 0;
     virtual void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) = 0;
     virtual void SetScissor(const AABB2i& rect) = 0;

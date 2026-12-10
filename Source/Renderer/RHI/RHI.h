@@ -34,6 +34,7 @@ public:
     virtual RHICommandBuffer* GetCommandBuffer(uint32 frameIndex) = 0;
     virtual size_t GetSwapChainTextureCount() = 0;
     virtual RHITexture* GetSwapChainTexture(uint32 index) = 0;
+    virtual RHITexture* GetSwapChainDepthStencilTexture(uint32 index) = 0;
     virtual std::optional<uint32> GetNextSwapChainTexture(RHISemaphore* semaphore) = 0;
     virtual RHISemaphore* CreateSemaphore() = 0;
     virtual RHIFence* CreateFence() = 0;
@@ -52,5 +53,5 @@ protected:
     std::unordered_map<std::string, UniquePtr<RHIShaderModule>> VertexShaderModules;
     std::unordered_map<std::string, UniquePtr<RHIShaderModule>> PixelShaderModules;
     std::unordered_map<std::string, UniquePtr<RHIShaderModule>> ComputeShaderModules;
-    std::unordered_map<std::string, UniquePtr<RHIGraphicsPipeline>> GraphicsPipelines;
+    std::unordered_multimap<std::string, UniquePtr<RHIGraphicsPipeline>> GraphicsPipelines;
 };

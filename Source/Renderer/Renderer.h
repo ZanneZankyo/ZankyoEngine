@@ -5,6 +5,8 @@
 #include "RHI/RHI.h"
 #include <vector>
 
+#include "View.h"
+
 class InstancedPrimitive;
 class Primitive;
 class RHICommandBuffer;
@@ -25,19 +27,22 @@ public:
     void SubmitAndEndRender();
     void RegisterRenderCommand(RenderCommand&& renderCommand);
     void DrawPrimitiveInstanced(Primitive& primitive);
-    
-    void SetView();
+    void SetView(const View& view);
 
     static Renderer* GetInstance();
 private:
     
+    void SetFrameConstants(Renderer& renderer, RHICommandBuffer& commandBuffer);
     RHICommandBuffer& GetCommandBuffer() const;
     
     std::vector<UniquePtr<RHISemaphore>> PresentCompleteSemaphores;
     std::vector<UniquePtr<RHIFence>> InFlightFences;
     uint32 FrameIndex = 0;
     uint32 SwapChainIndex = 0;
+    std::vector<RenderCommand> ViewRenderCommands;
     std::vector<RenderCommand> RenderCommands;
     std::vector<RenderCommand> PrimitiveRenderCommands;
     std::atomic_bool IsRecordingCommandBuffer = false;
+    
+    View RenderView;
 };

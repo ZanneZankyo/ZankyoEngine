@@ -89,7 +89,7 @@ RHIBuffer* InstancedPrimitive::GetInstanceBuffer()
         {
             InstanceBuffer = RHIBuffer::Create({
                 .ByteSize = byteSize,
-                .Usage = RHIBufferUsage::StorageBuffer
+                .Usage = RHIBufferUsageMask::StorageBuffer
             });
         }
         std::memcpy(InstanceBuffer->MapData(), InstanceData.data(), byteSize);

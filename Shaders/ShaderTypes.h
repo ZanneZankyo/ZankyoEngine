@@ -20,13 +20,19 @@ using float4x4 = Matrix4f;
 #define SLANG_PUBLIC
 #define SLANG_NAMESPACE_BEGIN namespace ShaderTypes {
 #define SLANG_NAMESPACE_END   }
-#define SLANG_DEFAULT_MAX = ~uint{0}
+#define SLANG_DEFAULT_MINUS_ONE_UINT = ~uint{0}
+#define SLANG_DEFAULT_ZERO_FLOAT = 0.f
+#define SLANG_ROW_MAJOR
+#define SLANG_ALIGNAS(n) alignas(n)
 #else
 
 #define SLANG_PUBLIC public
 #define SLANG_NAMESPACE_BEGIN
 #define SLANG_NAMESPACE_END
-#define SLANG_DEFAULT_MAX
+#define SLANG_DEFAULT_MINUS_ONE_UINT
+#define SLANG_DEFAULT_ZERO_FLOAT
+#define SLANG_ROW_MAJOR row_major
+#define SLANG_ALIGNAS(n)
 #endif
 
 SLANG_NAMESPACE_BEGIN
@@ -38,25 +44,25 @@ SLANG_PUBLIC struct InstanceData
     float4 Quaternion;
 };
 
-SLANG_PUBLIC struct FrameConstants
-{
-    float4x4 ViewProjMatrix;
-    float3 CameraPosition;
-    float Time;
-    float DeltaTime;
-    float2 _padding;
-    // float4x4 ScreenToWorld;
-    //uint     instanceBufferIndex;
-    //uint     visibleInstanceBufferIndex;
-    //uint2    _padding;
-};
-
 SLANG_PUBLIC struct RHIDrawResources
 {
-    uint VertexBufferIndex SLANG_DEFAULT_MAX;
-    uint IndexBufferIndex SLANG_DEFAULT_MAX;
-    uint ColorBufferIndex SLANG_DEFAULT_MAX;
-    uint InstanceBufferIndex SLANG_DEFAULT_MAX;
+    uint VertexBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+    uint IndexBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+    uint ColorBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+    uint InstanceBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+    uint InstanceCustomDataBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+};
+
+SLANG_PUBLIC struct SLANG_ALIGNAS(16) FrameConstants
+{
+    SLANG_ROW_MAJOR
+    float4x4 ViewProjMatrix;
+    
+    float3 CameraPosition;
+    float Time SLANG_DEFAULT_ZERO_FLOAT;
+    //float DeltaTime SLANG_DEFAULT_ZERO_FLOAT;
+    // float4x4 ScreenToWorld;
+    //uint     visibleInstanceBufferIndex;
 };
 
 SLANG_NAMESPACE_END

@@ -8,4 +8,5 @@ public:
 	static float GetDeltaSeconds();
 	static float GetDeltaSecondsSinceThisFrame();
 	static float GetTotalSeconds();
+	static float GetTime();
 };

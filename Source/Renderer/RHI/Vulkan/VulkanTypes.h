@@ -143,6 +143,83 @@ inline vk::Bool32 ToVulkanType(const bool boolean)
     return boolean ? vk::True : vk::False;
 }
 
+inline vk::PipelineColorBlendAttachmentState ToVulkanType(const RHIBlendStates& states)
+{
+    const auto colorWriteMask = ToVulkanType(states.ColorWriteMask);
+    if (!states.BlendStateEnabled)
+    {
+        return {.colorWriteMask = colorWriteMask};
+    }
+
+    return {
+        .blendEnable = vk::True,
+        .srcColorBlendFactor = ToVulkanType(states.SrcColorBlendFactor),
+        .dstColorBlendFactor = ToVulkanType(states.DstColorBlendFactor),
+        .colorBlendOp = ToVulkanType(states.ColorBlendOperation),
+        .srcAlphaBlendFactor = ToVulkanType(states.SrcAlphaBlendFactor),
+        .dstAlphaBlendFactor = ToVulkanType(states.DstAlphaBlendFactor),
+        .alphaBlendOp = ToVulkanType(states.AlphaBlendOperation),
+        .colorWriteMask = colorWriteMask
+    };
+}
+
+inline vk::CompareOp ToVulkanType(RHICompareOperation operation)
+{
+    switch (operation)
+    {
+    case RHICompareOperation::Never: return vk::CompareOp::eNever;
+    case RHICompareOperation::Less: return vk::CompareOp::eLess;
+    case RHICompareOperation::Equal: return vk::CompareOp::eEqual;
+    case RHICompareOperation::LessOrEqual: return vk::CompareOp::eLessOrEqual;
+    case RHICompareOperation::Greater: return vk::CompareOp::eGreater;
+    case RHICompareOperation::NotEqual: return vk::CompareOp::eNotEqual;
+    case RHICompareOperation::GreaterOrEqual: return vk::CompareOp::eGreaterOrEqual;
+    case RHICompareOperation::Always: return vk::CompareOp::eAlways;
+    }
+    throw std::invalid_argument("Unsupported RHI comparison operation");
+}
+
+inline vk::StencilOp ToVulkanType(RHIStencilOperation operation)
+{
+    switch (operation)
+    {
+    case RHIStencilOperation::Keep: return vk::StencilOp::eKeep;
+    case RHIStencilOperation::Zero: return vk::StencilOp::eZero;
+    case RHIStencilOperation::Replace: return vk::StencilOp::eReplace;
+    case RHIStencilOperation::IncrementAndClamp: return vk::StencilOp::eIncrementAndClamp;
+    case RHIStencilOperation::DecrementAndClamp: return vk::StencilOp::eDecrementAndClamp;
+    case RHIStencilOperation::Invert: return vk::StencilOp::eInvert;
+    case RHIStencilOperation::IncrementAndWrap: return vk::StencilOp::eIncrementAndWrap;
+    case RHIStencilOperation::DecrementAndWrap: return vk::StencilOp::eDecrementAndWrap;
+    }
+    throw std::invalid_argument("Unsupported RHI stencil operation");
+}
+
+inline vk::StencilOpState ToVulkanType(const RHIStencilFaceState& state)
+{
+    return {
+        .failOp = ToVulkanType(state.FailOperation),
+        .passOp = ToVulkanType(state.PassOperation),
+        .depthFailOp = ToVulkanType(state.DepthFailOperation),
+        .compareOp = ToVulkanType(state.CompareOperation),
+        .compareMask = state.CompareMask,
+        .writeMask = state.WriteMask,
+        .reference = state.Reference
+    };
+}
+
+inline vk::PipelineDepthStencilStateCreateInfo ToVulkanType(const RHIDepthStates& depth, const RHIStencilState& stencil)
+{
+    return {
+        .depthTestEnable = ToVulkanType(depth.DepthTestEnabled),
+        .depthWriteEnable = ToVulkanType(depth.DepthWriteEnabled),
+        .depthCompareOp = ToVulkanType(depth.DepthCompareOperation),
+        .stencilTestEnable = ToVulkanType(stencil.StencilTestEnabled),
+        .front = ToVulkanType(stencil.Front),
+        .back = ToVulkanType(stencil.Back)
+    };
+}
+
 inline vk::ClearColorValue ToVulkanClearColorValue(const Color4f& color)
 {
     return {color.R, color.G, color.B, color.A};
@@ -156,7 +233,7 @@ inline vk::ImageLayout ToVulkanType(const RHIImageLayout layout)
     case RHIImageLayout::ColorAttachment:
         return vk::ImageLayout::eColorAttachmentOptimal;
     case RHIImageLayout::DepthStencilAttachment:
-        return vk::ImageLayout::eDepthAttachmentOptimal;
+        return vk::ImageLayout::eDepthStencilAttachmentOptimal;
     case RHIImageLayout::PresentSrc:
         return vk::ImageLayout::ePresentSrcKHR;
     }
@@ -187,7 +264,7 @@ inline vk::AccessFlags2 ToVulkanType(const RHIAccessMask accessMask)
 
 inline vk::PipelineStageFlags2 ToVulkanType(const RHIPipelineStateMask stageMask)
 {
-    vk::PipelineStageFlags2 flags;
+    vk::PipelineStageFlags2 flags = {};
     if (HasAnyFlags(stageMask, RHIPipelineStateMask::ColorAttachmentOutput))
     {
         flags |= vk::PipelineStageFlagBits2::eColorAttachmentOutput;
@@ -195,6 +272,14 @@ inline vk::PipelineStageFlags2 ToVulkanType(const RHIPipelineStateMask stageMask
     if (HasAnyFlags(stageMask, RHIPipelineStateMask::BottomOfPipe))
     {
         flags |= vk::PipelineStageFlagBits2::eBottomOfPipe;
+    }
+    if (HasAnyFlags(stageMask, RHIPipelineStateMask::EarlyFragmentTests))
+    {
+        flags |= vk::PipelineStageFlagBits2::eEarlyFragmentTests;
+    }
+    if (HasAnyFlags(stageMask, RHIPipelineStateMask::LateFragmentTests))
+    {
+        flags |= vk::PipelineStageFlagBits2::eLateFragmentTests;
     }
     return flags;
 }
@@ -223,8 +308,19 @@ inline vk::Format ToVulkanType(const RHIFormat format)
         return vk::Format::eR32Uint;
     case RHIFormat::D24S8:
         return vk::Format::eD24UnormS8Uint;
+    case RHIFormat::D32S8:
+        return vk::Format::eD32SfloatS8Uint;
     }
     return vk::Format::eR32Uint;
+}
+
+inline vk::ImageAspectFlags GetVulkanImageAspects(RHIFormat format)
+{
+    if (format == RHIFormat::D24S8 || format == RHIFormat::D32S8)
+    {
+        return vk::ImageAspectFlagBits::eDepth | vk::ImageAspectFlagBits::eStencil;
+    }
+    return vk::ImageAspectFlagBits::eColor;
 }
 
 inline vk::VertexInputBindingDescription ToVulkanType(const RHIVertexInputBindingDesc desc)
@@ -257,18 +353,33 @@ inline std::vector<vk::VertexInputAttributeDescription> ToVulkanType(const std::
     return attributes;
 }
 
-inline vk::BufferUsageFlags ToVulkanType(const RHIBufferUsage usage)
+inline vk::BufferUsageFlags ToVulkanType(RHIBufferUsageMask usage)
 {
-    switch (usage)
+    constexpr auto supportedUsage = RHIBufferUsageMask::VertexBuffer | RHIBufferUsageMask::IndexBuffer |
+        RHIBufferUsageMask::StorageBuffer | RHIBufferUsageMask::UniformBuffer;
+    if (usage == RHIBufferUsageMask::None || HasAnyFlags(usage, ~supportedUsage))
     {
-    case RHIBufferUsage::VertexBuffer:
-        return vk::BufferUsageFlagBits::eVertexBuffer;
-    case RHIBufferUsage::IndexBuffer:
-        return vk::BufferUsageFlagBits::eIndexBuffer;
-    case RHIBufferUsage::StorageBuffer:
-        return vk::BufferUsageFlagBits::eStorageBuffer;
+        throw std::invalid_argument("Unsupported RHI buffer usage");
     }
-    throw std::invalid_argument("Unsupported RHI buffer usage");
+
+    vk::BufferUsageFlags flags{};
+    if (HasAnyFlags(usage, RHIBufferUsageMask::VertexBuffer))
+    {
+        flags |= vk::BufferUsageFlagBits::eVertexBuffer;
+    }
+    if (HasAnyFlags(usage, RHIBufferUsageMask::IndexBuffer))
+    {
+        flags |= vk::BufferUsageFlagBits::eIndexBuffer;
+    }
+    if (HasAnyFlags(usage, RHIBufferUsageMask::StorageBuffer))
+    {
+        flags |= vk::BufferUsageFlagBits::eStorageBuffer;
+    }
+    if (HasAnyFlags(usage, RHIBufferUsageMask::UniformBuffer))
+    {
+        flags |= vk::BufferUsageFlagBits::eUniformBuffer;
+    }
+    return flags;
 }
 
 inline vk::SharingMode ToVulkanType(const RHIBufferSharingMode sharingMode)

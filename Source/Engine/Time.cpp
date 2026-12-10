@@ -44,3 +44,8 @@ float Time::GetTotalSeconds()
 	Duration deltaDuration = currentTime - sStartTime;
 	return deltaDuration.count();
 }
+
+float Time::GetTime()
+{
+	return Duration(sPrevTime - sStartTime).count();
+}

@@ -3,10 +3,18 @@
 #include <cmath>
 #include <numbers>
 
+#include "Platform/Application.h"
+
 Matrix4f View::GetViewProjMatrix() const
 {
-    const int64 width = static_cast<int64>(ViewRect.Max.x) - ViewRect.Min.x;
-    const int64 height = static_cast<int64>(ViewRect.Max.y) - ViewRect.Min.y;
+    
+    int32 width = static_cast<int32>(ViewRect.Max.x) - ViewRect.Min.x;
+    int32 height = static_cast<int32>(ViewRect.Max.y) - ViewRect.Min.y;
+    if (width == 0 && height == 0)
+    {
+        Application* app = Application::GetInstance();
+        app->GetFramebufferSize(width, height);
+    }
     if (width <= 0 || height <= 0 || !(Fov > 0.0f && Fov < 180.0f) ||
         !(Near > 0.0f && Far > Near && std::isfinite(Far)))
         return Matrix4f::Identity();

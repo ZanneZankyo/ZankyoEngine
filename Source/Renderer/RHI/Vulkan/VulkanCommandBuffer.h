@@ -3,16 +3,15 @@
 #ifdef RHI_VULKAN
 
 #include "VulkanIncludes.h"
+#include "../RHIBuffer.h"
 #include "../RHICommandBuffer.h"
 
-class RHIBuffer;
+class VulkanGraphicsPipeline;
 
 class VulkanCommandBuffer final : public RHICommandBuffer
 {
 public:
-    explicit VulkanCommandBuffer(vk::raii::CommandBuffer&& commandBuffer) noexcept
-        : CommandBuffer(std::move(commandBuffer))
-    {}
+    VulkanCommandBuffer(vk::raii::CommandBuffer&& commandBuffer, uint32 frameConstantsStride) noexcept;
     
     void Begin() override;
     void End() override;
@@ -21,9 +20,14 @@ public:
         RHIAccessMask srcAccess, RHIAccessMask dstAccess,
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) override;
-    void BeginRendering(RHITexture* texture, uint32 swapChainIndex) override;
+    void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex,
+        RHIDepthStencilClearValue depthStencilClear = {}) override;
     void EndRendering() override;
     void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) override;
+    void SetBlendStates(const RHIBlendStates& states) override;
+    void SetDepthStates(const RHIDepthStates& states) override;
+    void SetStencilState(const RHIStencilState& state) override;
+    void SetFrameConstants(const ShaderTypes::FrameConstants& constants) override;
     void SetDrawResources(const ShaderTypes::RHIDrawResources& resources) override;
     void SetViewPort(const AABB2f& rect, float nearPlane, float farPlane) override;
     void SetScissor(const AABB2i& rect) override;
@@ -33,6 +37,20 @@ public:
     vk::raii::CommandBuffer& GetCommandBuffer() { return CommandBuffer; }
 
 private:
+    struct FrameConstantsBuffer
+    {
+        UniquePtr<RHIBuffer> Buffer;
+        vk::raii::DescriptorPool Pool = nullptr;
+        vk::raii::DescriptorSet Set = nullptr;
+    };
+
+    void AllocateFrameConstantsBuffer();
+
+    const uint32 FrameConstantsStride;
+    const uint32 FrameConstantsPerBuffer;
+    size_t FrameConstantsCount = 0;
+    std::vector<FrameConstantsBuffer> FrameConstantsBuffers;
+    const VulkanGraphicsPipeline* BoundGraphicsPipeline = nullptr;
     vk::raii::CommandBuffer CommandBuffer;
 };
 

@@ -1,4 +1,4 @@
-#include "BindlessData.slangh"
+#include "ShaderGlobals.slangh"
 
 struct VSOutput
 {

@@ -4,6 +4,7 @@
 
 #include "EngineCore.h"
 #include "Math/AABB.h"
+#include "ShaderDefines.h"
 
 enum class RHIPrimitiveTopology : uint8
 {
@@ -87,7 +88,109 @@ struct RHIBlendStates
     RHIBlendFactor DstAlphaBlendFactor = RHIBlendFactor::Zero;
     RHIBlendOperation AlphaBlendOperation = RHIBlendOperation::Add;
     RHIColorMask ColorWriteMask = RHIColorMask::Red | RHIColorMask::Green | RHIColorMask::Blue | RHIColorMask::Alpha;
+
+    bool operator==(const RHIBlendStates&) const = default;
 };
+
+enum class RHICompareOperation : uint8
+{
+    Never,
+    Less,
+    Equal,
+    LessOrEqual,
+    Greater,
+    NotEqual,
+    GreaterOrEqual,
+    Always,
+};
+
+enum class RHIStencilOperation : uint8
+{
+    Keep,
+    Zero,
+    Replace,
+    IncrementAndClamp,
+    DecrementAndClamp,
+    Invert,
+    IncrementAndWrap,
+    DecrementAndWrap,
+};
+
+struct RHIStencilFaceState
+{
+    RHIStencilOperation FailOperation = RHIStencilOperation::Keep;
+    RHIStencilOperation PassOperation = RHIStencilOperation::Keep;
+    RHIStencilOperation DepthFailOperation = RHIStencilOperation::Keep;
+    RHICompareOperation CompareOperation = RHICompareOperation::Always;
+    uint32 CompareMask = 0xff;
+    uint32 WriteMask = 0xff;
+    uint32 Reference = 0;
+
+    bool operator==(const RHIStencilFaceState&) const = default;
+};
+
+struct RHIDepthStates
+{
+    bool DepthTestEnabled = false;
+    bool DepthWriteEnabled = false;
+    RHICompareOperation DepthCompareOperation = RHICompareOperation::Less;
+
+    static constexpr RHIDepthStates ForOpaqueDraw() noexcept
+    {
+        return {
+            .DepthTestEnabled = true,
+            .DepthWriteEnabled = true,
+            .DepthCompareOperation = RHICompareOperation::Less
+        };
+    }
+
+    static constexpr RHIDepthStates ForTransparentDraw() noexcept
+    {
+        return {
+            .DepthTestEnabled = true,
+            .DepthWriteEnabled = false,
+            .DepthCompareOperation = RHICompareOperation::LessOrEqual
+        };
+    }
+
+    static constexpr RHIDepthStates ForOverlay() noexcept
+    {
+        return {
+            .DepthTestEnabled = false,
+            .DepthWriteEnabled = false,
+            .DepthCompareOperation = RHICompareOperation::Always
+        };
+    }
+
+    bool operator==(const RHIDepthStates&) const = default;
+};
+
+struct RHIStencilState
+{
+    bool StencilTestEnabled = false;
+    RHIStencilFaceState Front;
+    RHIStencilFaceState Back;
+
+    bool operator==(const RHIStencilState&) const = default;
+};
+
+struct RHIDepthStencilClearValue
+{
+    float Depth = ShaderDefines::DepthFar;
+    uint32 Stencil = 0;
+};
+
+enum class RHIDynamicStatesUseMask : uint8
+{
+    PrimitiveTopology = 1 << 0,
+    PolygonMode = 1 << 1,
+    CullMode = 1 << 2,
+    FrontFace = 1 << 3,
+    BlendStates = 1 << 4,
+    DepthStates = 1 << 5,
+    StencilState = 1 << 6,
+};
+MAKE_ENUM_FLAGS(RHIDynamicStatesUseMask);
 
 struct RHIDynamicStates
 {
@@ -97,11 +200,11 @@ struct RHIDynamicStates
     RHIFrontFace FrontFace = RHIFrontFace::CounterClockwise;
     AABB2i Viewport;
     AABB2i Sessior;
-    float Near = 0.f;
-    float Far = 1.f;
-    bool EnableBlend = false;
+    float Near = ShaderDefines::DepthNear;
+    float Far = ShaderDefines::DepthFar;
     RHIBlendStates BlendStates;
-    RHIColorMask ColorWriteMask = BlendStates.ColorWriteMask;
+    RHIDepthStates DepthStates;
+    RHIStencilState StencilState;
 };
 
 enum class RHIVertexInputRate : uint8
@@ -117,6 +220,7 @@ enum class RHIFormat : uint8
     R32G32B32A32float,
     R32uint,
     D24S8,
+    D32S8,
 };
 
 struct RHIVertexInputBindingDesc
@@ -146,6 +250,8 @@ struct RHIGraphicsPipelineDesc
     
     RHIVertexInputBindingDesc VertexInputBindingDesc;
     std::vector<RHIVertexInputAttributeDesc> VertexInputAttributeDescs;
+    bool UseDynamicDepthStencilStates = false;
+    bool UseDynamicBlendStates = false;
 };
 
 enum class RHIImageLayout : uint8
@@ -171,6 +277,8 @@ enum class RHIPipelineStateMask : uint8
     None = 0,
     ColorAttachmentOutput = 1 << 0,
     BottomOfPipe = 1 << 1,
+    EarlyFragmentTests = 1 << 2,
+    LateFragmentTests = 1 << 3,
 };
 MAKE_ENUM_FLAGS(RHIPipelineStateMask);
 
@@ -181,12 +289,15 @@ enum class RHIShaderType : uint8
     Compute
 };
 
-enum class RHIBufferUsage : uint8
+enum class RHIBufferUsageMask : uint8
 {
-    VertexBuffer,
-    IndexBuffer,
-    StorageBuffer,
+    None = 0,
+    VertexBuffer = 1 << 0,
+    IndexBuffer = 1 << 1,
+    StorageBuffer = 1 << 2,
+    UniformBuffer = 1 << 3,
 };
+MAKE_ENUM_FLAGS(RHIBufferUsageMask);
 
 enum class RHIBufferSharingMode : uint8
 {
@@ -196,7 +307,7 @@ enum class RHIBufferSharingMode : uint8
 struct RHIBufferDesc
 {
     uint32 ByteSize = 0;
-    RHIBufferUsage Usage = RHIBufferUsage::VertexBuffer;
+    RHIBufferUsageMask Usage = RHIBufferUsageMask::StorageBuffer;
     RHIBufferSharingMode SharingMode = RHIBufferSharingMode::Exclusive;
 };
 
