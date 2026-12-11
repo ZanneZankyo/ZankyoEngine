@@ -26,7 +26,7 @@ public:
     void SetFullScreenView() const;
     void SubmitAndEndRender();
     void RegisterRenderCommand(RenderCommand&& renderCommand);
-    void DrawPrimitiveInstanced(Primitive& primitive);
+    void DrawPrimitiveInstanced(InstancedPrimitive& primitive);
     void SetView(const View& view);
 
     static Renderer* GetInstance();

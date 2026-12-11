@@ -6,7 +6,7 @@ uint32 InstancedPrimitive::AddInstance(const Vector3f& position, const Vector3f&
 {
     ShaderTypes::InstanceData data = {position, uniformScale, Quaternion::FromDirection(direction)};
     InstanceData.push_back(data);
-    IsDirty = true;
+    IsInstanceDataDirty = true;
     return static_cast<uint32>(InstanceData.size() - 1);
 }
 
@@ -15,7 +15,7 @@ bool InstancedPrimitive::SetInstance(const uint32 instanceId, const Vector3f& po
     if (instanceId < InstanceData.size())
     {
         InstanceData[instanceId] = {position, uniformScale, Quaternion::FromDirection(direction)};
-        IsDirty = true;
+        IsInstanceDataDirty = true;
         return true;
     }
     else
@@ -29,7 +29,7 @@ bool InstancedPrimitive::SetInstancePosition(const uint32 instanceId, const Vect
     if (instanceId < InstanceData.size())
     {
         InstanceData[instanceId].WorldPosition = position;
-        IsDirty = true;
+        IsInstanceDataDirty = true;
         return true;
     }
     else
@@ -43,7 +43,7 @@ bool InstancedPrimitive::SetInstanceDirection(const uint32 instanceId, const Vec
     if (instanceId < InstanceData.size())
     {
         InstanceData[instanceId].Quaternion = Quaternion::FromDirection(direction);
-        IsDirty = true;
+        IsInstanceDataDirty = true;
         return true;
     }
     else
@@ -57,7 +57,7 @@ bool InstancedPrimitive::SetInstanceScale(const uint32 instanceId, const float u
     if (instanceId < InstanceData.size())
     {
         InstanceData[instanceId].UniformScale = uniformScale;
-        IsDirty = true;
+        IsInstanceDataDirty = true;
         return true;
     }
     else
@@ -66,9 +66,25 @@ bool InstancedPrimitive::SetInstanceScale(const uint32 instanceId, const float u
     }
 }
 
+ShaderTypes::InstanceData& InstancedPrimitive::GetInstance(const uint32 instanceId)
+{
+    IsInstanceDataDirty = true;
+    return InstanceData[instanceId];
+}
+
+void InstancedPrimitive::SetCustomData(const void* data, uint32 byteSize)
+{
+    if (CustomData.size() < byteSize)
+    {
+        CustomData.resize(byteSize, 0);
+    }
+    memcpy(CustomData.data(), data, byteSize);
+    IsCustomDataDirty = true;
+}
+
 RHIBuffer* InstancedPrimitive::GetInstanceBuffer()
 {
-    if (IsDirty)
+    if (IsInstanceDataDirty && !InstanceData.empty())
     {
         bool needsRecreate = false;
         if (!InstanceBuffer.IsValid())
@@ -94,7 +110,47 @@ RHIBuffer* InstancedPrimitive::GetInstanceBuffer()
         }
         std::memcpy(InstanceBuffer->MapData(), InstanceData.data(), byteSize);
         InstanceBuffer->UnmapData();
-        IsDirty = false;
+        IsInstanceDataDirty = false;
     }
     return InstanceBuffer.Get();
+}
+
+RHIBuffer* InstancedPrimitive::GetInstanceCustomDataBuffer()
+{
+    if (IsCustomDataDirty && !CustomData.empty())
+    {
+        bool needsRecreate = false;
+        if (!CustomDataBuffer.IsValid())
+        {
+            needsRecreate = true;
+        }
+        else
+        {
+            const RHIBufferDesc& desc = CustomDataBuffer->GetDesc();
+            if (desc.ByteSize < ByteSize(CustomData))
+            {
+                needsRecreate = true;
+            }
+        }
+        
+        uint32 byteSize = ByteSize(CustomData);
+        if (needsRecreate)
+        {
+            CustomDataBuffer = RHIBuffer::Create({
+                .ByteSize = byteSize,
+                .Usage = RHIBufferUsageMask::StorageBuffer
+            });
+        }
+        std::memcpy(CustomDataBuffer->MapData(), CustomData.data(), byteSize);
+        CustomDataBuffer->UnmapData();
+        IsCustomDataDirty = false;
+    }
+    return CustomDataBuffer.Get();
+}
+
+void InstancedPrimitive::ClearInstances()
+{
+    InstanceData.clear();
+    CustomData.clear();
+    IsInstanceDataDirty = true;
 }

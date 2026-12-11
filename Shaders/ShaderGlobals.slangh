@@ -38,4 +38,11 @@ InstanceData LoadInstanceData(uint instanceIndex)
     return data;
 }
 
+uint LoadInstanceCustomData(uint instanceIndex)
+{
+    const uint buffer = NonUniformResourceIndex(gDrawResources.InstanceCustomDataBufferIndex);
+    const uint offset = instanceIndex * sizeof(uint); 
+    return gBuffers[buffer].Load(offset);;
+}
+
 #endif

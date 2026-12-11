@@ -2,14 +2,24 @@
 
 #include "EngineCore.h"
 
-struct Color3u
+struct Color3b
 {
+    uint32 ToData()
+    {
+        uint32 data = 0;
+        data |= R << 0;
+        data |= G << 8;
+        data |= B << 16;
+        data |= 0xFF << 24;
+        return data;
+    }
+    
     uint8 R = 0;
     uint8 G = 0;
     uint8 B = 0;
 };
 
-struct Color4u
+struct Color4b
 {
     uint8 R = 0;
     uint8 G = 0;

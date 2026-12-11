@@ -9,15 +9,27 @@ public:
     bool SetInstancePosition(const uint32 instanceId, const Vector3f& position);
     bool SetInstanceDirection(const uint32 instanceId, const Vector3f& direction);
     bool SetInstanceScale(const uint32 instanceId, const float uniformScale);
-    ShaderTypes::InstanceData& GetInstance(const uint32 instanceId) { return InstanceData[instanceId]; }
-    void MarkDirty() { IsDirty = true; }
+    ShaderTypes::InstanceData& GetInstance(const uint32 instanceId);
+    
+    void SetCustomData(const std::vector<uint8>& data) { CustomData = data; IsCustomDataDirty = true; }
+    void SetCustomData(const void* data, uint32 byteSize);
     
     virtual RHIBuffer* GetInstanceBuffer() override;
     int GetInstanceCount() const override { return static_cast<int>(InstanceData.size()); }
-    void Reserve(int size) { InstanceData.reserve(size); };
+    void Reserve(int size) { InstanceData.reserve(size); }
+    
+    RHIBuffer* GetInstanceCustomDataBuffer();
+    void ReserveCustomData(int byteSize) { CustomData.reserve(byteSize); }
+    
+    void ClearInstances();
 
 private:
-    bool IsDirty = true;
+    bool IsInstanceDataDirty = false;
+    bool IsCustomDataDirty = false;
+    
     UniquePtr<RHIBuffer> InstanceBuffer;
     std::vector<ShaderTypes::InstanceData> InstanceData;
+    
+    UniquePtr<RHIBuffer> CustomDataBuffer;
+    std::vector<uint8> CustomData;
 };

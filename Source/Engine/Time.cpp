@@ -18,12 +18,13 @@ void Time::Initialize()
 	sDeltaTime = 0.f;
 }
 
-void Time::Update()
+float Time::Update()
 {
 	TimePoint currentTime = Clock::now();
 	Duration deltaDuration = currentTime - sPrevTime;
 	sDeltaTime = deltaDuration.count();
 	sPrevTime = currentTime;
+	return sDeltaTime;
 }
 
 float Time::GetDeltaSeconds()

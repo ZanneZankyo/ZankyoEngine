@@ -163,7 +163,7 @@ void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
     }
 }
 
-void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
+void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
 {
     RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
     if (primitive.GraphicsPipeline && VertexBuffer)
@@ -176,6 +176,7 @@ void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
             RHIBuffer* IndexBuffer = primitive.GetIndexBuffer();
             RHIBuffer* ColorBuffer = primitive.GetColorBuffer();
             RHIBuffer* InstanceBuffer = primitive.GetInstanceBuffer();
+            RHIBuffer* InstanceCustomDataBuffer = primitive.GetInstanceCustomDataBuffer();
             
             ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
             if (IndexBuffer)
@@ -189,6 +190,10 @@ void Renderer::DrawPrimitiveInstanced(Primitive& primitive)
             if (InstanceBuffer)
             {
                 resources.InstanceBufferIndex = InstanceBuffer->GetBindlessIndex();
+            }
+            if (InstanceCustomDataBuffer)
+            {
+                resources.InstanceCustomDataBufferIndex = InstanceCustomDataBuffer->GetBindlessIndex();
             }
                 
             commandBuffer.SetDrawResources(resources);

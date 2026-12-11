@@ -1,0 +1,29 @@
+#ifndef SHADER_UTILS_H
+#define SHADER_UTILS_H
+
+#include "ShaderTypes.h"
+#include "ShaderGlobals.slangh"
+
+float4 LocalToClip(const float3 vertexPosition, const InstanceData data)
+{ 
+    const float3 scaledPosition = vertexPosition * data.UniformScale;
+    const float3 twiceCross = 2.f * cross(data.Quaternion.xyz, scaledPosition);
+    const float3 rotatedPosition = scaledPosition + data.Quaternion.w * twiceCross
+        + cross(data.Quaternion.xyz, twiceCross);
+    const float3 worldPosition = rotatedPosition + data.WorldPosition;
+    const float4 clipPosition = mul(float4(worldPosition, 1.f), gFrameConstants.ViewProjMatrix);
+    
+    return clipPosition;
+}
+
+float4 UnpackColor(uint uColor)
+{
+    float4 fColor;
+    fColor.r = ((uColor >> 0) & 0xFF) / 255.f;
+    fColor.g = ((uColor >> 8) & 0xFF) / 255.f;
+    fColor.b = ((uColor >> 16) & 0xFF) / 255.f;
+    fColor.a = ((uColor >> 24) & 0xFF) / 255.f;
+    return fColor;
+}
+
+#endif // SHADER_UTILS_H
