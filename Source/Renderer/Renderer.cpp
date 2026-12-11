@@ -76,6 +76,7 @@ void Renderer::BeginRender()
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::ColorAttachmentOutput);
     commandBuffer.BeginRendering(renderTarget, SwapChainIndex);
     
+    SetFullScreenView();
     SetFrameConstants(*this, commandBuffer);
 }
 
@@ -165,61 +166,72 @@ void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
 
 void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
 {
-    RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
-    if (primitive.GraphicsPipeline && VertexBuffer)
+    if (primitive.GetInstanceCount() > 0)
     {
-        auto renderCommand = [&primitive](Renderer& renderer, RHICommandBuffer& commandBuffer)
+        RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
+        if (primitive.GraphicsPipeline && VertexBuffer)
         {
-            commandBuffer.BindGraphicsPipeline(primitive.GraphicsPipeline);
-            
-            RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
-            RHIBuffer* IndexBuffer = primitive.GetIndexBuffer();
-            RHIBuffer* ColorBuffer = primitive.GetColorBuffer();
-            RHIBuffer* InstanceBuffer = primitive.GetInstanceBuffer();
-            RHIBuffer* InstanceCustomDataBuffer = primitive.GetInstanceCustomDataBuffer();
-            
-            ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
-            if (IndexBuffer)
+            auto renderCommand = [&primitive](Renderer& renderer, RHICommandBuffer& commandBuffer)
             {
-                resources.IndexBufferIndex = IndexBuffer->GetBindlessIndex();
-            }
-            if (ColorBuffer)
-            {
-                resources.ColorBufferIndex = ColorBuffer->GetBindlessIndex();
-            }
-            if (InstanceBuffer)
-            {
-                resources.InstanceBufferIndex = InstanceBuffer->GetBindlessIndex();
-            }
-            if (InstanceCustomDataBuffer)
-            {
-                resources.InstanceCustomDataBufferIndex = InstanceCustomDataBuffer->GetBindlessIndex();
-            }
+                commandBuffer.BindGraphicsPipeline(primitive.GraphicsPipeline);
                 
-            commandBuffer.SetDrawResources(resources);
-            if (IndexBuffer)
+                RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
+                RHIBuffer* IndexBuffer = primitive.GetIndexBuffer();
+                RHIBuffer* ColorBuffer = primitive.GetColorBuffer();
+                RHIBuffer* InstanceBuffer = primitive.GetInstanceBuffer();
+                RHIBuffer* InstanceCustomDataBuffer = primitive.GetInstanceCustomDataBuffer();
+                
+                ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
+                if (IndexBuffer)
+                {
+                    resources.IndexBufferIndex = IndexBuffer->GetBindlessIndex();
+                }
+                if (ColorBuffer)
+                {
+                    resources.ColorBufferIndex = ColorBuffer->GetBindlessIndex();
+                }
+                if (InstanceBuffer)
+                {
+                    resources.InstanceBufferIndex = InstanceBuffer->GetBindlessIndex();
+                }
+                if (InstanceCustomDataBuffer)
+                {
+                    resources.InstanceCustomDataBufferIndex = InstanceCustomDataBuffer->GetBindlessIndex();
+                }
+                    
+                commandBuffer.SetDrawResources(resources);
+                if (IndexBuffer)
+                {
+                    commandBuffer.BindIndexBuffer(IndexBuffer);
+                    commandBuffer.DrawIndexed(primitive.GetIndexCount(), primitive.GetInstanceCount());
+                }
+                else
+                {
+                    commandBuffer.Draw(primitive.GetVertexCount(), primitive.GetInstanceCount());
+                }
+            };
+            
+            if (IsRecordingCommandBuffer)
             {
-                commandBuffer.BindIndexBuffer(IndexBuffer);
-                commandBuffer.DrawIndexed(primitive.GetIndexCount(), primitive.GetInstanceCount());
+                renderCommand(*this, GetCommandBuffer());
             }
             else
             {
-                commandBuffer.Draw(primitive.GetVertexCount(), primitive.GetInstanceCount());
+                PrimitiveRenderCommands.emplace_back(renderCommand);
             }
-        };
-        
-        if (IsRecordingCommandBuffer)
-        {
-            renderCommand(*this, GetCommandBuffer());
         }
         else
         {
-            PrimitiveRenderCommands.emplace_back(renderCommand);
+            if (!primitive.GraphicsPipeline)
+            {
+                throw std::runtime_error("Renderer::DrawPrimitive() - invalid graphics pipeline!");
+            }
+            else if (!VertexBuffer)
+            {
+                throw std::runtime_error("Renderer::DrawPrimitive() - invalid vertex buffer!");
+            }
+            
         }
-    }
-    else
-    {
-        throw std::runtime_error("Renderer::DrawPrimitive() - invalid primitive buffer!");
     }
 }
 

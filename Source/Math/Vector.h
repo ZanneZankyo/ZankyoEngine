@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cmath>
 #include <concepts>
+#include <random>
 #include <type_traits>
 
 template<typename T>
@@ -14,6 +15,8 @@ concept MathScalar = (std::integral<T> || std::floating_point<T>)
 
 namespace MathDetail
 {
+    std::mt19937& GetRandomNumberGenerator() noexcept;
+
     template<MathScalar T, std::size_t N>
     struct VectorStorage;
 
@@ -225,6 +228,24 @@ struct TVector : MathDetail::VectorStorage<T, N>
     {
         *this = GetNormalized();
         return LengthSquared() > T{};
+    }
+
+    static TVector RandomDirection() noexcept requires std::floating_point<T>
+    {
+        auto& generator = MathDetail::GetRandomNumberGenerator();
+        std::uniform_real_distribution<T> sampleComponent{T{-1}, T{1}};
+
+        // Uniform points in the unit ball give uniform directions after normalization.
+        for (;;)
+        {
+            TVector direction;
+            for (std::size_t index = 0; index < N; ++index)
+                direction[index] = sampleComponent(generator);
+
+            const T lengthSquared = direction.LengthSquared();
+            if (lengthSquared > T{} && lengthSquared <= T{1})
+                return direction / std::sqrt(lengthSquared);
+        }
     }
 };
 

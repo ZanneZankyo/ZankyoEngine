@@ -1,17 +1,22 @@
 #include "Math.h"
-#include <random>
+#include <atomic>
 #include <cmath>
+#include <random>
 
 namespace
 {
-	std::random_device gRandomDevice;
-	std::mt19937 gRandomNumberGenerator;
-	std::uniform_real_distribution<float> gFloatDistribution(0.f, 1.f);
+	std::atomic<std::mt19937::result_type> gNextRandomSeed{std::mt19937::default_seed};
+}
+
+std::mt19937& MathDetail::GetRandomNumberGenerator() noexcept
+{
+	thread_local std::mt19937 generator{gNextRandomSeed.fetch_add(1, std::memory_order_relaxed)};
+	return generator;
 }
 
 float Math::RandomZeroToOne()
 {
-	return gFloatDistribution(gRandomNumberGenerator);
+	return std::uniform_real_distribution<float>{0.f, 1.f}(MathDetail::GetRandomNumberGenerator());
 }
 
 float Math::RandomFloat(float min, float max)

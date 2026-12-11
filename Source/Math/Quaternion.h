@@ -149,6 +149,13 @@ struct TQuaternion
         const V correctedUp = V::Cross(forward, side).GetNormalized();
         return FromRotationMatrix(Matrix3<T>{forward, side, correctedUp});
     }
+
+    static TQuaternion RandomRotation() noexcept
+    {
+        // A uniform unit quaternion induces a uniform rotation in SO(3).
+        const Vector4<T> direction = Vector4<T>::RandomDirection();
+        return {direction.x, direction.y, direction.z, direction.w};
+    }
 };
 
 using Quaternionf = TQuaternion<float>;

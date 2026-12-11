@@ -15,10 +15,10 @@ void EventSystem::Update(float deltaSeconds)
     {
         size_t timelineIndex = i - 1;
         Timeline& timeline = sSystem.Timelines[timelineIndex];
-        timeline.CurrentTime = std::clamp(timeline.CurrentTime + deltaSeconds, 0.0f, timeline.Duration);
-        timeline.Callback(timeline.PrevTime, timeline.CurrentTime);
-        timeline.PrevTime = timeline.CurrentTime;
-        if (timeline.CurrentTime >= timeline.Duration)
+        timeline.CurrentSecond = std::clamp(timeline.CurrentSecond + deltaSeconds, 0.0f, timeline.DurationSeconds);
+        timeline.Callback(timeline.PrevSecond, timeline.CurrentSecond);
+        timeline.PrevSecond = timeline.CurrentSecond;
+        if (timeline.CurrentSecond >= timeline.DurationSeconds)
         {
             ArrayUtils::RemoveAndSwap(sSystem.Timelines, timelineIndex);
         }
@@ -27,8 +27,8 @@ void EventSystem::Update(float deltaSeconds)
     {
         size_t delayIndex = i - 1;
         Delay& delay = sSystem.Delays[delayIndex];
-        delay.Duration -= deltaSeconds;
-        if (delay.Duration <= 0.0f)
+        delay.DelaySeconds -= deltaSeconds;
+        if (delay.DelaySeconds <= 0.0f)
         {
             delay.Callback();
             ArrayUtils::RemoveAndSwap(sSystem.Delays, delayIndex);
@@ -41,7 +41,17 @@ void EventSystem::RegisterTimeline(Timeline&& timeline)
     sSystem.Timelines.push_back(std::move(timeline));
 }
 
-void EventSystem::RegisterDelay(Delay&& delay)
+DelayHandle EventSystem::RegisterDelay(Delay&& delay)
 {
     sSystem.Delays.push_back(std::move(delay));
+    return sSystem.Delays.size() - 1;
+}
+
+void EventSystem::TriggerDelayNow(DelayHandle delayHandle)
+{
+    if (delayHandle < sSystem.Delays.size())
+    {
+        sSystem.Delays[delayHandle].Callback();
+        ArrayUtils::RemoveAndSwap(sSystem.Delays, delayHandle);
+    }
 }

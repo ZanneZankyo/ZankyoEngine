@@ -5,6 +5,7 @@ class InstancedPrimitive : public Primitive
 {
 public:
     uint32 AddInstance(const Vector3f& position, const Vector3f& direction = XAxis, const float uniformScale = 1.f);
+    uint32 AddInstance(const Vector3f& position, const Quaternion& quaternion, const float uniformScale = 1.f);
     bool SetInstance(const uint32 instanceId, const Vector3f& position, const Vector3f& direction, const float uniformScale);
     bool SetInstancePosition(const uint32 instanceId, const Vector3f& position);
     bool SetInstanceDirection(const uint32 instanceId, const Vector3f& direction);
@@ -21,6 +22,7 @@ public:
     RHIBuffer* GetInstanceCustomDataBuffer();
     void ReserveCustomData(int byteSize) { CustomData.reserve(byteSize); }
     
+    void RemoveAndSwap(uint32 instanceId);
     void ClearInstances();
 
 private:

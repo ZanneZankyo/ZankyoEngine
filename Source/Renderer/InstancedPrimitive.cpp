@@ -1,11 +1,18 @@
 #include "InstancedPrimitive.h"
 
+#include "Engine/Array.h"
 #include "Math/Quaternion.h"
 
 uint32 InstancedPrimitive::AddInstance(const Vector3f& position, const Vector3f& direction, const float uniformScale)
 {
-    ShaderTypes::InstanceData data = {position, uniformScale, Quaternion::FromDirection(direction)};
-    InstanceData.push_back(data);
+    InstanceData.emplace_back(position, uniformScale, Quaternion::FromDirection(direction));
+    IsInstanceDataDirty = true;
+    return static_cast<uint32>(InstanceData.size() - 1);
+}
+
+uint32 InstancedPrimitive::AddInstance(const Vector3f& position, const Quaternion& quaternion, const float uniformScale)
+{
+    InstanceData.emplace_back(position, uniformScale, quaternion);
     IsInstanceDataDirty = true;
     return static_cast<uint32>(InstanceData.size() - 1);
 }
@@ -146,6 +153,11 @@ RHIBuffer* InstancedPrimitive::GetInstanceCustomDataBuffer()
         IsCustomDataDirty = false;
     }
     return CustomDataBuffer.Get();
+}
+
+void InstancedPrimitive::RemoveAndSwap(uint32 instanceId)
+{
+    ArrayUtils::RemoveAndSwap(InstanceData, instanceId);
 }
 
 void InstancedPrimitive::ClearInstances()
