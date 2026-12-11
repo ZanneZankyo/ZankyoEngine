@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EngineCore.h"
+#include "Math.h"
 
 struct Color3b
 {
@@ -14,6 +15,15 @@ struct Color3b
         return data;
     }
     
+    static Color3b RandomColor()
+    {
+        return {
+            .R = static_cast<uint8>(Math::RandomZeroToOne() * 255.f),
+            .G = static_cast<uint8>(Math::RandomZeroToOne() * 255.f),
+            .B = static_cast<uint8>(Math::RandomZeroToOne() * 255.f)
+        };
+    }
+    
     uint8 R = 0;
     uint8 G = 0;
     uint8 B = 0;
@@ -21,6 +31,24 @@ struct Color3b
 
 struct Color4b
 {
+    Color4b() {}
+    Color4b(const Color3b& color, uint8 a = 255) : R(color.R), G(color.G), B(color.B), A(a) {}
+    
+    uint32 ToData()
+    {
+        uint32 data = 0;
+        data |= R << 0;
+        data |= G << 8;
+        data |= B << 16;
+        data |= A << 24;
+        return data;
+    }
+    
+    static Color4b RandomColor()
+    {
+        return { Color3b::RandomColor(), 255 };
+    }
+    
     uint8 R = 0;
     uint8 G = 0;
     uint8 B = 0;
