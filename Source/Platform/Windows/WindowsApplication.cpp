@@ -166,7 +166,7 @@ void WindowsApplication::OpenWindow()
 		NULL);
 
 	SetWindowLongPtr(WindowHandle, GWLP_USERDATA, (LONG_PTR)this);
-	ShowWindow(WindowHandle, SW_SHOW);
+	ShowWindow(WindowHandle, SW_SHOWMAXIMIZED);
 	SetForegroundWindow(WindowHandle);
 	SetFocus(WindowHandle);
 
@@ -205,9 +205,29 @@ LRESULT WindowsApplication::ProcessMessages(HWND windowHandle, UINT wmMessageCod
 		}
 		break;
 
+	case WM_SYSCOMMAND:
+		// Bare Alt and F10 request the menu without a mnemonic.
+		if ((wParam & 0xFFF0u) == SC_KEYMENU && lParam == 0)
+		{
+			return 0;
+		}
+		break;
+
+	case WM_SYSKEYDOWN:
+		if (wParam != VK_MENU)
+		{
+			break;
+		}
+		[[fallthrough]];
 	case WM_KEYDOWN:
 		Input::RegisterKeyDown(asKey);
 		break;
+	case WM_SYSKEYUP:
+		if (wParam != VK_MENU)
+		{
+			break;
+		}
+		[[fallthrough]];
 	case WM_KEYUP:
 		Input::RegisterKeyUp(asKey);
 		break;
@@ -242,6 +262,7 @@ LRESULT WindowsApplication::ProcessMessages(HWND windowHandle, UINT wmMessageCod
 		break;
 
 	case WM_KILLFOCUS:
+		Input::RegisterKeyUp(KeyCode::Alt);
 		Input::OnLostFocus();
 		/*if(e_lostFocus != nullptr)
 			e_lostFocus();*/
