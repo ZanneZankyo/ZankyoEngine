@@ -145,6 +145,9 @@
     <ClInclude Include="Source\Renderer\Particle.h">
       <Filter>Source\Renderer</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Engine\Camera.h">
+      <Filter>Source\Engine</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source">
@@ -227,6 +230,12 @@
     <ClCompile Include="Source\Renderer\Particle.cpp">
       <Filter>Source\Renderer</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Engine\Input.cpp">
+      <Filter>Source\Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Camera.cpp">
+      <Filter>Source\Engine</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Triangle.slang">
@@ -245,6 +254,9 @@
       <Filter>Shaders</Filter>
     </Content>
     <Content Include="Shaders\ShaderUtils.slangh">
+      <Filter>Shaders</Filter>
+    </Content>
+    <Content Include="Shaders\Particles.slang">
       <Filter>Shaders</Filter>
     </Content>
   </ItemGroup>

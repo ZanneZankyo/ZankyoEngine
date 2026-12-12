@@ -43,3 +43,12 @@ float Math::CosDegree(float degree)
 {
 	return CosRadian(degree / 360.f * PI);
 }
+
+float Math::RangeMap(float in, float inMin, float inMax, float outMin, float outMax)
+{
+	if (in < inMin)
+		in = inMin;
+	if (in > inMax)
+		in = inMax;
+	return (in - inMin) / (inMax - inMin) * (outMax - outMin) + outMin;
+}

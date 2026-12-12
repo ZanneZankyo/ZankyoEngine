@@ -1,6 +1,12 @@
 #pragma once
+#include <vector>
 
-enum KeyCode
+#include "Array.h"
+#include "Math/Vector.h"
+
+constexpr int NUM_KEYBOARD_KEYS = 256;
+
+enum class KeyCode : uint8
 {
 	Escape = 0x1B,
 	Enter = 0x0D,
@@ -37,19 +43,64 @@ enum KeyCode
 	End = 0x23,
 	Home = 0x24,
 
-	Num = 256,
+	Num = 0xFF,
 };
+
+constexpr uint8 ToChar(KeyCode keyCode)
+{
+	return static_cast<uint8>(keyCode); 
+}
 
 struct KeyState
 {
-	bool isDown;
-	bool justChanged;
+	bool IsDown;
+	bool JustChanged;
 };
 
 class Input
 {
 public:
-	Input();
-	~Input();
 	
+	std::vector<uint8> CharInput;
+	bool IsWindowFocused = true;
+
+	//Updates
+	
+	static void RegisterKeyDown(uint8 keyIndex);
+	static void RegisterKeyDown(KeyCode keyIndex) { RegisterKeyDown(ToChar(keyIndex)); }
+	static void RegisterKeyUp(uint8 keyIndex);
+	static void RegisterKeyUp(KeyCode keyIndex) { RegisterKeyUp(ToChar(keyIndex)); }
+	static void RegisterKeyChar(uint8 keyChar);
+	static void BeginFrame();
+	static void EndFrame();
+
+	//Queries
+	static bool IsKeyDown(uint8 keyIndex);
+	static bool IsKeyDown(KeyCode keyIndex) { return IsKeyDown(ToChar(keyIndex)); }
+	static bool WasKeyJustPressed(uint8 keyIndex);
+	static bool WasKeyJustPressed(KeyCode keyIndex) { return WasKeyJustPressed(ToChar(keyIndex)); }
+	static bool WasKeyJustReleased(uint8 keyIndex);
+	static bool WasKeyJustReleased(KeyCode keyIndex) { return WasKeyJustReleased(ToChar(keyIndex)); }
+	static std::vector<uint8> GetAllKeyJustPressed();
+	static std::vector<uint8> GetAllCharInput();
+
+	//Mouse
+	static void SetCursorPosition(const Vector2i& position);
+	static Vector2i GetCursorPosition();
+	static Vector2f GetNormalizedCursorPosition(const Vector2i& windowTopLeftPosition, const Vector2i& windowSize);
+	static void ShowMouseCursor(bool isNowVisible);
+	static Vector2f& GetMouseSensitivity();
+
+	static void GetInput(std::string& inputStream);
+
+	//Window
+	static Vector2i GetScreenCenter();
+	static Input* GetInstance();
+	static void OnGainFocus();
+	static void OnLostFocus();
+	static bool IsFocused();
+
+private:
+	EnumArray<KeyCode, KeyState> AreKeyPressed;
+	Vector2f MouseSensitivity = {0.25f,0.25f};
 };

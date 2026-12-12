@@ -2,7 +2,9 @@
 
 #include "Matrix.h"
 
+#include <cmath>
 #include <limits>
+#include <numbers>
 
 // Right-handed rotations. Components are stored as (x, y, z, w).
 // FromDirection maps local +X to forward and local +Z toward the supplied up.
@@ -57,6 +59,32 @@ struct TQuaternion
         const Vector3<T> imaginary{x, y, z};
         const Vector3<T> twiceCross = T{2} * Vector3<T>::Cross(imaginary, value);
         return value + w * twiceCross + Vector3<T>::Cross(imaginary, twiceCross);
+    }
+
+    // Direction queries require a unit quaternion.
+    constexpr Vector3<T> Forward() const noexcept { return RotateVector(XAxisT<T>); }
+    constexpr Vector3<T> Back() const noexcept { return -Forward(); }
+    constexpr Vector3<T> Left() const noexcept { return RotateVector(YAxisT<T>); }
+    constexpr Vector3<T> Right() const noexcept { return -Left(); }
+    constexpr Vector3<T> Up() const noexcept { return RotateVector(ZAxisT<T>); }
+    constexpr Vector3<T> Down() const noexcept { return -Up(); }
+
+    // Positive pitch turns toward local up about the local right axis.
+    void RotateUpDegree(T degrees) noexcept
+    {
+        if (degrees == T{} || !std::isfinite(degrees)) return;
+        const T halfAngle = std::remainder(degrees, T{360}) * (std::numbers::pi_v<T> / T{360});
+        const TQuaternion pitch{T{}, -std::sin(halfAngle), T{}, std::cos(halfAngle)};
+        *this = (*this * pitch).GetNormalized();
+    }
+
+    // Positive yaw turns right about the world up axis.
+    void RotateRightDegree(T degrees) noexcept
+    {
+        if (degrees == T{} || !std::isfinite(degrees)) return;
+        const T halfAngle = std::remainder(degrees, T{360}) * (std::numbers::pi_v<T> / T{360});
+        const TQuaternion yaw{T{}, T{}, -std::sin(halfAngle), std::cos(halfAngle)};
+        *this = (yaw * *this).GetNormalized();
     }
 
     // Requires a unit quaternion; returns a row-vector rotation matrix.

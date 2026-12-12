@@ -7,6 +7,7 @@
 class View
 {
 public:
+    virtual ~View() = default;
     void SetRotation(const Vector3f& rotation) { ViewRotation = Quaternion::FromDirection(rotation); }
 
     // Returns identity if the viewport or perspective parameters are invalid.

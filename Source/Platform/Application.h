@@ -12,7 +12,10 @@ public:
 	virtual void RunMessagePump() = 0;
 	virtual void GetFramebufferSize(int& width, int& height) = 0;
 	virtual void SetWindowResizeCallback(void (*callback)()) = 0;
+	virtual void HideCursor() = 0;
+	virtual void ShowCursor() = 0;
 	
+	void Close() { IsAppOpen = false; }
 	bool IsOpen() const { return IsAppOpen; };
 
 	static Application* GetInstance();

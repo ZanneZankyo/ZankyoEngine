@@ -1,5 +1,10 @@
 #pragma once
+
+#include "Types.h"
+
+#include <array>
 #include <cassert>
+#include <type_traits>
 #include <vector>
 
 // TODO: no time to waste, just use std::vector and write utils for now
@@ -39,3 +44,35 @@ void ArrayUtils::RemoveAndSwap(std::vector<Type>& array, typename std::vector<Ty
     }
     array.pop_back();
 }
+
+
+template <typename EnumType, typename ValueType, size_t Size = sizeof(EnumType) * 256>
+struct EnumArray
+{
+    static_assert(std::is_enum_v<EnumType>, "EnumType must be an enum");
+    static_assert(sizeof(EnumType) <= sizeof(uint16), "EnumType is too large");
+
+    std::array<ValueType, Size> Data{};
+
+    constexpr ValueType& operator[](EnumType Key) noexcept
+    {
+        return Data[static_cast<std::underlying_type_t<EnumType>>(Key)];
+    }
+
+    constexpr const ValueType& operator[](EnumType Key) const noexcept
+    {
+        return Data[static_cast<std::underlying_type_t<EnumType>>(Key)];
+    }
+    
+    constexpr ValueType& operator[](uint32 Key) noexcept
+    {
+        assert(Key < sizeof(EnumType) * 256);
+        return Data[static_cast<std::underlying_type_t<EnumType>>(Key)];
+    }
+
+    constexpr const ValueType& operator[](uint32 Key) const noexcept
+    {
+        assert(Key < sizeof(EnumType) * 256);
+        return Data[static_cast<std::underlying_type_t<EnumType>>(Key)];
+    }
+};

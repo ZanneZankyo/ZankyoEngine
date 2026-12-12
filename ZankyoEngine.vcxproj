@@ -22,6 +22,7 @@
     <ClInclude Include="Shaders\ShaderDefines.h" />
     <ClInclude Include="Shaders\ShaderTypes.h" />
     <ClInclude Include="Source\Engine\Array.h" />
+    <ClInclude Include="Source\Engine\Camera.h" />
     <ClInclude Include="Source\Engine\Defines.h" />
     <ClInclude Include="Source\Engine\Event.h" />
     <ClInclude Include="Source\Engine\File.h" />
@@ -69,8 +70,10 @@
     <ClInclude Include="Source\Renderer\View.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Source\Engine\Camera.cpp" />
     <ClCompile Include="Source\Engine\Event.cpp" />
     <ClCompile Include="Source\Engine\File.cpp" />
+    <ClCompile Include="Source\Engine\Input.cpp" />
     <ClCompile Include="Source\Engine\Memory.cpp" />
     <ClCompile Include="Source\Engine\Time.cpp" />
     <ClCompile Include="Source\Math\Math.cpp" />
@@ -92,6 +95,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Shaders\InstancedMeshes.slang" />
+    <Content Include="Shaders\Particles.slang" />
     <Content Include="Shaders\ShaderCore.slangh" />
     <Content Include="Shaders\ShaderUtils.slangh" />
   </ItemGroup>

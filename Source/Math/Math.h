@@ -6,6 +6,13 @@
 #include "AABB.h"
 #include "Matrix.h"
 
+/*
+ * Engine assumes right-handed coordinates:
+ * Forward: +X
+ * Left: +Y
+ * Up: +Z
+ */
+
 class Math
 {
 public:
@@ -15,6 +22,7 @@ public:
 	static float CosRadian(float radian);
 	static float SinDegree(float degree);
 	static float CosDegree(float degree);
+	static float RangeMap(float in, float inMin, float inMax, float outMin, float outMax);
 	template<typename Type>
 	static Type Max(const Type a, const Type b) { return a > b ? a : b; } 
 	template<typename Type>
