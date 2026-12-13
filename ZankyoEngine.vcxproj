@@ -95,7 +95,8 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Shaders\InstancedMeshes.slang" />
-    <Content Include="Shaders\Particles.slang" />
+    <Content Include="Shaders\Particle\CubeParticles.slang" />
+    <Content Include="Shaders\Particle\Particles.slang" />
     <Content Include="Shaders\ShaderCore.slangh" />
     <Content Include="Shaders\ShaderUtils.slangh" />
   </ItemGroup>

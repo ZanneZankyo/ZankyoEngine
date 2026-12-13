@@ -177,6 +177,9 @@
     <Filter Include="Source\Platform\Windows">
       <UniqueIdentifier>{1551bd5a-6f4f-4602-abfc-8bd055e140f9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders\Particles">
+      <UniqueIdentifier>{2584E8EC-B7AC-4EC0-8794-720B35418A21}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Engine\Memory.cpp">
@@ -256,8 +259,11 @@
     <Content Include="Shaders\ShaderUtils.slangh">
       <Filter>Shaders</Filter>
     </Content>
-    <Content Include="Shaders\Particles.slang">
-      <Filter>Shaders</Filter>
+    <Content Include="Shaders\Particle\CubeParticles.slang">
+      <Filter>Shaders\Particles</Filter>
+    </Content>
+    <Content Include="Shaders\Particle\Particles.slang">
+      <Filter>Shaders\Particles</Filter>
     </Content>
   </ItemGroup>
 </Project>

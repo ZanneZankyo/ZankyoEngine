@@ -166,10 +166,9 @@ void Renderer::RegisterRenderCommand(RenderCommand&& renderCommand)
 
 void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
 {
-    if (primitive.GetInstanceCount() > 0)
+    if (primitive.GetInstanceCount() > 0 && (primitive.GetVertexBuffer() || primitive.GetIndexBuffer()))
     {
-        RHIBuffer* VertexBuffer = primitive.GetVertexBuffer();
-        if (primitive.GraphicsPipeline && VertexBuffer)
+        if (primitive.GraphicsPipeline)
         {
             auto renderCommand = [&primitive](Renderer& renderer, RHICommandBuffer& commandBuffer)
             {
@@ -181,23 +180,14 @@ void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
                 RHIBuffer* InstanceBuffer = primitive.GetInstanceBuffer();
                 RHIBuffer* InstanceCustomDataBuffer = primitive.GetInstanceCustomDataBuffer();
                 
-                ShaderTypes::RHIDrawResources resources = {.VertexBufferIndex = VertexBuffer->GetBindlessIndex()};
-                if (IndexBuffer)
+                ShaderTypes::RHIDrawResources resources = 
                 {
-                    resources.IndexBufferIndex = IndexBuffer->GetBindlessIndex();
-                }
-                if (ColorBuffer)
-                {
-                    resources.ColorBufferIndex = ColorBuffer->GetBindlessIndex();
-                }
-                if (InstanceBuffer)
-                {
-                    resources.InstanceBufferIndex = InstanceBuffer->GetBindlessIndex();
-                }
-                if (InstanceCustomDataBuffer)
-                {
-                    resources.InstanceCustomDataBufferIndex = InstanceCustomDataBuffer->GetBindlessIndex();
-                }
+                    .VertexBufferIndex = VertexBuffer ? VertexBuffer->GetBindlessIndex() : INDEX_NONE,
+                    .IndexBufferIndex = IndexBuffer ? IndexBuffer->GetBindlessIndex() : INDEX_NONE,
+                    .ColorBufferIndex = ColorBuffer ? ColorBuffer->GetBindlessIndex() : INDEX_NONE,
+                    .InstanceBufferIndex = InstanceBuffer ? InstanceBuffer->GetBindlessIndex() : INDEX_NONE,
+                    .InstanceCustomDataBufferIndex = InstanceCustomDataBuffer ? InstanceCustomDataBuffer->GetBindlessIndex() : INDEX_NONE
+                };
                     
                 commandBuffer.SetDrawResources(resources);
                 if (IndexBuffer)
@@ -222,15 +212,7 @@ void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
         }
         else
         {
-            if (!primitive.GraphicsPipeline)
-            {
-                throw std::runtime_error("Renderer::DrawPrimitive() - invalid graphics pipeline!");
-            }
-            else if (!VertexBuffer)
-            {
-                throw std::runtime_error("Renderer::DrawPrimitive() - invalid vertex buffer!");
-            }
-            
+            throw std::runtime_error("Renderer::DrawPrimitive() - invalid graphics pipeline!");
         }
     }
 }

@@ -17,6 +17,7 @@ if not exist "%SLANGC%" (
 )
 
 set "FRAME_CONSTANTS_LAYOUT="
+set "SHADER_DIR="
 set "SHADER_INCLUDE_DIRS="
 if "%~3"=="--frame-constants-layout" (
     set "FRAME_CONSTANTS_SHADER=%~f1"
@@ -46,7 +47,8 @@ exit /b 2
 $ErrorActionPreference = 'Stop'
 $slangc = $env:SLANGC
 $compilerArgs = '-target', 'spirv', '-profile', 'spirv_1_4', '-emit-spirv-directly', '-fvk-use-entrypoint-name'
-foreach ($includeDir in ($env:SHADER_INCLUDE_DIRS -split ';')) {
+$includeDirs = @($env:SHADER_DIR) + ($env:SHADER_INCLUDE_DIRS -split ';')
+foreach ($includeDir in $includeDirs) {
     if ([string]::IsNullOrWhiteSpace($includeDir)) { continue }
 
     $includeDir = $includeDir.Trim()

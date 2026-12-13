@@ -27,18 +27,19 @@ struct Particle
 class ParticleEmitter
 {
 public:
+    ParticleEmitter(const ParticleRenderResourceCallback& particlePrimitiveRenderResourceCallback, bool registerToSystem = true);
     ParticleEmitter(
         ParticleUpdateCallback&& particleUpdateCallback,
-        ParticleRenderResourceCallback particlePrimitiveRenderResourceCallback);
+        const ParticleRenderResourceCallback& particlePrimitiveRenderResourceCallback, bool registerToSystem = true);
     ~ParticleEmitter();
     
     void Update(float deltaSeconds);
     void Burst(int newParticleCount, const ParticleCallback& particleCallback, const Particle& particleTemplate = {});
     void Render();
     
-    void Reserve(size_t size);
+    void Reserve(uint32 size);
     
-    size_t GetParticleCount () const { return Particles.size(); }
+    uint32 GetParticleCount () const { return Particles.size(); }
 protected:
     std::vector<Particle> Particles;
     std::vector<Color4b> ParticleColors;

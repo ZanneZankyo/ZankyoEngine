@@ -7,12 +7,25 @@ namespace
     ParticleSystem sSystem;
 }
 
+ParticleEmitter::ParticleEmitter(const ParticleRenderResourceCallback& particlePrimitiveRenderResourceCallback, bool registerToSystem)
+{
+    particlePrimitiveRenderResourceCallback(Primitives);
+    if (registerToSystem)
+    {
+        ParticleSystem::RegisterEmitter(this);
+    }
+}
+
 ParticleEmitter::ParticleEmitter(ParticleUpdateCallback&& particleUpdateCallback,
-    ParticleRenderResourceCallback particlePrimitiveRenderResourceCallback)
+                                 const ParticleRenderResourceCallback& particlePrimitiveRenderResourceCallback,
+                                 bool registerToSystem)
     : UpdateCallback(std::move(particleUpdateCallback))
 {
     particlePrimitiveRenderResourceCallback(Primitives);
-    ParticleSystem::RegisterEmitter(this);
+    if (registerToSystem)
+    {
+        ParticleSystem::RegisterEmitter(this);
+    }
 }
 
 ParticleEmitter::~ParticleEmitter()
@@ -73,7 +86,7 @@ void ParticleEmitter::Render()
     renderer->DrawPrimitiveInstanced(Primitives);
 }
 
-void ParticleEmitter::Reserve(size_t size)
+void ParticleEmitter::Reserve(uint32 size)
 {
     Particles.reserve(size);
     ParticleColors.reserve(size);

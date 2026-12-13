@@ -17,10 +17,10 @@ public:
     
     virtual RHIBuffer* GetInstanceBuffer() override;
     int GetInstanceCount() const override { return static_cast<int>(InstanceData.size()); }
-    void Reserve(int size) { InstanceData.reserve(size); }
+    void Reserve(uint32 size) { InstanceData.reserve(size); }
     
     RHIBuffer* GetInstanceCustomDataBuffer();
-    void ReserveCustomData(int byteSize) { CustomData.reserve(byteSize); }
+    void ReserveCustomData(uint32 byteSize) { CustomData.reserve(byteSize); }
     
     void RemoveAndSwap(uint32 instanceId);
     void ClearInstances();

@@ -7,6 +7,7 @@
 class Primitive
 {
 public:
+    virtual ~Primitive() = default;
     void SetVertices(const std::vector<Vector3f>& vertices);
     void SetIndices(const std::vector<uint32>& indices);
     void SetColors(const std::vector<Vector3f>& colors);

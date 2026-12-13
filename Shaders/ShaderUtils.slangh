@@ -4,12 +4,15 @@
 #include "ShaderTypes.h"
 #include "ShaderGlobals.slangh"
 
+float3 RotateByQuaternion(const float3 position, const float4 quaternion)
+{
+    const float3 twiceCross = 2.f * cross(quaternion.xyz, position);
+    return position + quaternion.w * twiceCross + cross(quaternion.xyz, twiceCross);
+}
+
 float4 LocalToClip(const float3 vertexPosition, const InstanceData data)
-{ 
-    const float3 scaledPosition = vertexPosition * data.UniformScale;
-    const float3 twiceCross = 2.f * cross(data.Quaternion.xyz, scaledPosition);
-    const float3 rotatedPosition = scaledPosition + data.Quaternion.w * twiceCross
-        + cross(data.Quaternion.xyz, twiceCross);
+{
+    const float3 rotatedPosition = RotateByQuaternion(vertexPosition * data.UniformScale, data.Quaternion);
     const float3 worldPosition = rotatedPosition + data.WorldPosition;
     const float4 clipPosition = mul(float4(worldPosition, 1.f), gFrameConstants.ViewProjMatrix);
     
