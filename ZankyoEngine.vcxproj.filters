@@ -253,6 +253,9 @@
     <Content Include="Shaders\InstancedMeshes.slang">
       <Filter>Shaders</Filter>
     </Content>
+    <Content Include="Shaders\CubeFaces.slangh">
+      <Filter>Shaders</Filter>
+    </Content>
     <Content Include="Shaders\ShaderCore.slangh">
       <Filter>Shaders</Filter>
     </Content>

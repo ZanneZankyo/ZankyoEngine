@@ -94,6 +94,7 @@
     <None Include="Shaders\Triangle.slang" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Shaders\CubeFaces.slangh" />
     <Content Include="Shaders\InstancedMeshes.slang" />
     <Content Include="Shaders\Particle\CubeParticles.slang" />
     <Content Include="Shaders\Particle\Particles.slang" />
