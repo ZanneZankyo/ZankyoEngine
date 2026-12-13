@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <vector>
 
 #include "Array.h"
@@ -57,6 +58,8 @@ struct KeyState
 	bool JustChanged;
 };
 
+using InputCallback = std::function<void()>;
+
 class Input
 {
 public:
@@ -99,8 +102,11 @@ public:
 	static void OnGainFocus();
 	static void OnLostFocus();
 	static bool IsFocused();
-
+	static void RegisterOnGainFocusCallback(InputCallback&& callback);
+	static void RegisterOnLostFocusCallback(InputCallback&& callback);
 private:
 	EnumArray<KeyCode, KeyState> AreKeyPressed;
 	Vector2f MouseSensitivity = {0.25f,0.25f};
+	std::vector<InputCallback> OnGainFocusCallback;
+	std::vector<InputCallback> OnLostFocusCallback;
 };

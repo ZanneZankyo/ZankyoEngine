@@ -7,6 +7,5 @@ public:
 	static float Update();
 	static float GetDeltaSeconds();
 	static float GetDeltaSecondsSinceThisFrame();
-	static float GetTotalSeconds();
 	static float GetTime();
 };

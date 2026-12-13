@@ -197,17 +197,32 @@ Input * Input::GetInstance()
 void Input::OnGainFocus()
 {
 	sInput.IsWindowFocused = true;
-	ShowMouseCursor(false);
-	SetCursorPosition(GetScreenCenter());
+	for (const auto& callback : sInput.OnGainFocusCallback)
+	{
+		callback();
+	}
 }
 
 void Input::OnLostFocus()
 {
 	sInput.IsWindowFocused = false;
-	ShowMouseCursor(true);
+	for (const auto& callback : sInput.OnLostFocusCallback)
+	{
+		callback();
+	}
 }
 
 bool Input::IsFocused()
 {
 	return sInput.IsWindowFocused;
+}
+
+void Input::RegisterOnGainFocusCallback(InputCallback&& callback)
+{
+	sInput.OnGainFocusCallback.emplace_back(std::move(callback));
+}
+
+void Input::RegisterOnLostFocusCallback(InputCallback&& callback)
+{
+	sInput.OnLostFocusCallback.emplace_back(std::move(callback));
 }

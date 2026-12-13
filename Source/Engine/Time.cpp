@@ -39,13 +39,6 @@ float Time::GetDeltaSecondsSinceThisFrame()
 	return deltaDuration.count();
 }
 
-float Time::GetTotalSeconds()
-{
-	TimePoint currentTime = Clock::now();
-	Duration deltaDuration = currentTime - sStartTime;
-	return deltaDuration.count();
-}
-
 float Time::GetTime()
 {
 	return Duration(sPrevTime - sStartTime).count();
