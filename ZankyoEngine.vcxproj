@@ -19,8 +19,8 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Shaders\ShaderDefines.h" />
-    <ClInclude Include="Shaders\ShaderTypes.h" />
+    <ClInclude Include="Shaders\ShaderDefines.slangh" />
+    <ClInclude Include="Shaders\ShaderTypes.slangh" />
     <ClInclude Include="Source\Engine\Array.h" />
     <ClInclude Include="Source\Engine\Camera.h" />
     <ClInclude Include="Source\Engine\Defines.h" />
@@ -37,6 +37,7 @@
     <ClInclude Include="Source\Math\Color.h" />
     <ClInclude Include="Source\Math\Math.h" />
     <ClInclude Include="Source\Math\Matrix.h" />
+    <ClInclude Include="Source\Math\Noise.h" />
     <ClInclude Include="Source\Math\Quaternion.h" />
     <ClInclude Include="Source\Math\Vector.h" />
     <ClInclude Include="Source\EngineCore.h" />
@@ -77,6 +78,7 @@
     <ClCompile Include="Source\Engine\Memory.cpp" />
     <ClCompile Include="Source\Engine\Time.cpp" />
     <ClCompile Include="Source\Math\Math.cpp" />
+    <ClCompile Include="Source\Math\Noise.cpp" />
     <ClCompile Include="Source\Platform\Application.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsUtils.cpp" />
     <ClCompile Include="Source\Platform\Windows\WindowsApplication.cpp" />
@@ -254,12 +256,9 @@
     <CustomBuild Include="Shaders\ShaderGlobals.slangh">
       <Message>Generating FrameConstants layout assertions</Message>
       <Command>call "$(ProjectDir)Tools\CompileShaders.bat" "%(FullPath)" "$(IntDir)Generated\FrameConstantsLayout.generated.h" --frame-constants-layout</Command>
-      <AdditionalInputs>Shaders\ShaderDefines.h;Shaders\ShaderTypes.h;Tools\CompileShaders.bat;$(VULKAN_SDK)\Bin\slangc.exe;%(AdditionalInputs)</AdditionalInputs>
+      <AdditionalInputs>Shaders\ShaderDefines.slangh;Shaders\ShaderTypes.slangh;Tools\CompileShaders.bat;$(VULKAN_SDK)\Bin\slangc.exe;%(AdditionalInputs)</AdditionalInputs>
       <Outputs>$(IntDir)Generated\FrameConstantsLayout.generated.h;%(Outputs)</Outputs>
     </CustomBuild>
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Shader\" />
   </ItemGroup>
   <ItemDefinitionGroup Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">
     <PostBuildEvent>

@@ -31,8 +31,9 @@ struct Color3b
 
 struct Color4b
 {
-    Color4b() {}
-    Color4b(const Color3b& color, uint8 a = 255) : R(color.R), G(color.G), B(color.B), A(a) {}
+    constexpr Color4b() {}
+    constexpr Color4b(uint8 r, uint8 g, uint8 b, uint8 a = 255) : R(r), G(g), B(b), A(a) {}
+    constexpr Color4b(const Color3b& color, uint8 a = 255) : R(color.R), G(color.G), B(color.B), A(a) {}
     
     uint32 ToData()
     {

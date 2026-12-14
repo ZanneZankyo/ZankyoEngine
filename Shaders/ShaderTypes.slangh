@@ -8,13 +8,16 @@
 using float2 = Vector2f;
 using float3 = Vector3f;
 using float4 = Vector4f;
-using int2  = Vector2i;
-using int3  = Vector3i;
-using int4  = Vector4i;
-using uint   = uint32;
-using uint2  = Vector2i;
-using uint3  = Vector3i;
-using uint4  = Vector4i;
+
+using int2 = Vector2i;
+using int3 = Vector3i;
+using int4 = Vector4i;
+
+using uint = uint32;
+using uint2 = Vector2i;
+using uint3 = Vector3i;
+using uint4 = Vector4i;
+
 using float4x4 = Matrix4f;
 
 #define SLANG_PUBLIC
@@ -46,8 +49,7 @@ SLANG_PUBLIC struct InstanceData
 
 SLANG_PUBLIC struct RHIDrawResources
 {
-    uint VertexBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
-    uint IndexBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
+    uint VertexBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT; 
     uint ColorBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
     uint InstanceBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;
     uint InstanceCustomDataBufferIndex SLANG_DEFAULT_MINUS_ONE_UINT;

@@ -4,7 +4,7 @@
 
 #include "EngineCore.h"
 #include "Math/AABB.h"
-#include "ShaderDefines.h"
+#include "ShaderDefines.slangh"
 
 enum class RHIPrimitiveTopology : uint8
 {
@@ -311,4 +311,4 @@ struct RHIBufferDesc
     RHIBufferSharingMode SharingMode = RHIBufferSharingMode::Exclusive;
 };
 
-#include "ShaderTypes.h"
+#include "ShaderTypes.slangh"

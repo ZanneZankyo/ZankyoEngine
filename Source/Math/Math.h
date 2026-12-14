@@ -23,6 +23,8 @@ public:
 	static float SinDegree(float degree);
 	static float CosDegree(float degree);
 	static float RangeMap(float in, float inMin, float inMax, float outMin, float outMax);
+	static float SmoothStep3(float t);
+	
 	template<typename Type>
 	static Type Max(const Type a, const Type b) { return a > b ? a : b; } 
 	template<typename Type>

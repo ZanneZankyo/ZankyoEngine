@@ -52,3 +52,8 @@ float Math::RangeMap(float in, float inMin, float inMax, float outMin, float out
 		in = inMax;
 	return (in - inMin) / (inMax - inMin) * (outMax - outMin) + outMin;
 }
+
+float Math::SmoothStep3(float t)
+{
+	return t * t * (3.f - 2.f * t);
+}

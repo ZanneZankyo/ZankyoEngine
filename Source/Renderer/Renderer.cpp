@@ -3,7 +3,7 @@
 #include "RHI/RHICommandBuffer.h"
 #include "RHI/RHISync.h"
 #include "RHI/RHITexture.h"
-#include "ShaderDefines.h"
+#include "ShaderDefines.slangh"
 
 #include <stdexcept>
 
@@ -183,7 +183,6 @@ void Renderer::DrawPrimitiveInstanced(InstancedPrimitive& primitive)
                 ShaderTypes::RHIDrawResources resources = 
                 {
                     .VertexBufferIndex = VertexBuffer ? VertexBuffer->GetBindlessIndex() : INDEX_NONE,
-                    .IndexBufferIndex = IndexBuffer ? IndexBuffer->GetBindlessIndex() : INDEX_NONE,
                     .ColorBufferIndex = ColorBuffer ? ColorBuffer->GetBindlessIndex() : INDEX_NONE,
                     .InstanceBufferIndex = InstanceBuffer ? InstanceBuffer->GetBindlessIndex() : INDEX_NONE,
                     .InstanceCustomDataBufferIndex = InstanceCustomDataBuffer ? InstanceCustomDataBuffer->GetBindlessIndex() : INDEX_NONE

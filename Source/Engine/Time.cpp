@@ -43,3 +43,8 @@ float Time::GetTime()
 {
 	return Duration(sPrevTime - sStartTime).count();
 }
+
+double Time::GetTimeStamp()
+{
+	return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
+}

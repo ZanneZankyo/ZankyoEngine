@@ -1,8 +1,8 @@
 #ifndef RHI_BINDLESS_SLANGH
 #define RHI_BINDLESS_SLANGH
 
-#include "ShaderDefines.h"
-#include "ShaderTypes.h"
+#include "ShaderDefines.slangh"
+#include "ShaderTypes.slangh"
 
 [[vk::push_constant]]
 ConstantBuffer<RHIDrawResources> gDrawResources;

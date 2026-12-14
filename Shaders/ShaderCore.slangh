@@ -1,8 +1,8 @@
 #ifndef SHADER_CORE_H
 #define SHADER_CORE_H
 
-#include "ShaderDefines.h"
-#include "ShaderTypes.h"
+#include "ShaderDefines.slangh"
+#include "ShaderTypes.slangh"
 #include "ShaderGlobals.slangh"
 #include "ShaderUtils.slangh"
 

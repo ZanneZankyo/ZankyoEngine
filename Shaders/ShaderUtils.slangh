@@ -1,7 +1,7 @@
 #ifndef SHADER_UTILS_H
 #define SHADER_UTILS_H
 
-#include "ShaderTypes.h"
+#include "ShaderTypes.slangh"
 #include "ShaderGlobals.slangh"
 
 float3 RotateByQuaternion(const float3 position, const float4 quaternion)
