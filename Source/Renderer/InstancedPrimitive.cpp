@@ -81,12 +81,12 @@ ShaderTypes::InstanceData& InstancedPrimitive::GetInstance(const uint32 instance
 
 void InstancedPrimitive::SetCustomData(const void* data, uint32 byteSize)
 {
-    if (CustomData.size() < byteSize)
+    CustomData.resize(byteSize);
+    if (byteSize > 0)
     {
-        CustomData.resize(byteSize, 0);
+        memcpy(CustomData.data(), data, byteSize);
+        IsCustomDataDirty = true;
     }
-    memcpy(CustomData.data(), data, byteSize);
-    IsCustomDataDirty = true;
 }
 
 RHIBuffer* InstancedPrimitive::GetInstanceBuffer()

@@ -28,6 +28,7 @@ public:
     void RegisterRenderCommand(RenderCommand&& renderCommand);
     void DrawPrimitiveInstanced(InstancedPrimitive& primitive);
     void SetView(const View& view);
+    uint32 GetFrameIndex() const { return FrameIndex; }
 
     static Renderer* GetInstance();
 private:
