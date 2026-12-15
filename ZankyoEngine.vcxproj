@@ -98,6 +98,7 @@
     <None Include="Shaders\Triangle.slang" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Configs\Engine.ini" />
     <Content Include="Shaders\CubeFaces.slangh" />
     <Content Include="Shaders\InstancedMeshes.slang" />
     <Content Include="Shaders\Particle\CubeParticles.slang" />
@@ -264,13 +265,15 @@
   </ItemGroup>
   <ItemDefinitionGroup Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">
     <PostBuildEvent>
-      <Message>Compiling engine and game Slang shaders</Message>
+      <Message>Compiling Slang shaders and deploying configuration files</Message>
       <Command>call "$(ProjectDir)Tools\CompileShaders.bat" "$(ProjectDir)Shaders" "$(SolutionDir)$(SolutionName)\Shaders\Engine" || exit /b 1
 if exist "$(SolutionDir)Shaders\." (
     call "$(ProjectDir)Tools\CompileShaders.bat" "$(SolutionDir)Shaders" "$(SolutionDir)$(SolutionName)\Shaders\Game" "$(ProjectDir)Shaders" || exit /b 1
 ) else if not exist "$(SolutionDir)$(SolutionName)\Shaders\Game\." (
     mkdir "$(SolutionDir)$(SolutionName)\Shaders\Game" || exit /b 1
-)</Command>
+)
+call "$(ProjectDir)Tools\DeployAssets.bat" "$(ProjectDir)Configs" "$(SolutionDir)$(SolutionName)\Configs\Engine" || exit /b 1
+call "$(ProjectDir)Tools\DeployAssets.bat" "$(SolutionDir)Configs" "$(SolutionDir)$(SolutionName)\Configs\Game" || exit /b 1</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
