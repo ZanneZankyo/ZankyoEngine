@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "View.h"
+#include "Math/Color.h"
 
 class InstancedPrimitive;
 class Primitive;
@@ -28,6 +29,7 @@ public:
     void RegisterRenderCommand(RenderCommand&& renderCommand);
     void DrawPrimitiveInstanced(InstancedPrimitive& primitive);
     void SetView(const View& view);
+    void SetClearColor(const Color4f& clearColor) { ClearColor = clearColor; }
     uint32 GetFrameIndex() const { return FrameIndex; }
 
     static Renderer* GetInstance();
@@ -46,4 +48,5 @@ private:
     std::atomic_bool IsRecordingCommandBuffer = false;
     
     View RenderView;
+    Color4f ClearColor;
 };

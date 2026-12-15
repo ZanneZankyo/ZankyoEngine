@@ -74,7 +74,7 @@ void Renderer::BeginRender()
         RHIImageLayout::Undefined, RHIImageLayout::ColorAttachment,
         RHIAccessMask::None, RHIAccessMask::ColorAttachmentWrite,
         RHIPipelineStateMask::ColorAttachmentOutput, RHIPipelineStateMask::ColorAttachmentOutput);
-    commandBuffer.BeginRendering(renderTarget, SwapChainIndex);
+    commandBuffer.BeginRendering(renderTarget, SwapChainIndex, ClearColor);
     
     SetFullScreenView();
     SetFrameConstants(*this, commandBuffer);

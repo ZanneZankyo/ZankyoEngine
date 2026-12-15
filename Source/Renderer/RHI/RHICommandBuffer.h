@@ -1,5 +1,6 @@
 #pragma once
 #include "RHITypes.h"
+#include "Math/Color.h"
 
 class RHITexture;
 class RHIGraphicsPipeline;
@@ -17,7 +18,7 @@ public:
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) = 0;
     //virtual void SetRenderTarget(RHITexture* texture);
-    virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex,
+    virtual void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex, const Color4f& clearColor = {0.f, 0.f, 0.f, 1.f}, 
         RHIDepthStencilClearValue depthStencilClear = {}) = 0;
     virtual void EndRendering() = 0;
     virtual void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) = 0;

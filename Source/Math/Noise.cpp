@@ -3,14 +3,14 @@
 #include "Math.h"
 
 //-----------------------------------------------------------------------------------------------
-// Returns an unsigned integer containing 32 reasonably-well-scrambled bits, based on a given
+// Returns an uint32eger containing 32 reasonably-well-scrambled bits, based on a given
 //	(signed) integer input parameter (position/index) and [optional] seed.  Kind of like looking
 //	up a value in an infinitely large [non-existent] table of previously generated random numbers.
 //
 // The base bit-noise constants were designed to have distinctive and interesting bits,
 //	and have so far produced seemingly excellent experimental test results.
 //
-uint32 Noise::Noise1DUint( int positionX, uint32 seed )
+uint32 Noise::Uint1D( int positionX, uint32 seed )
 {
 	constexpr uint32 BIT_NOISE1 = 0x68E31DA4; // 0b0110'1000'1110'0011'0001'1101'1010'0100;
 	constexpr uint32 BIT_NOISE2 = 0xB5297A4D; // 0b1011'0101'0010'1001'0111'1010'0100'1101;
@@ -25,6 +25,18 @@ uint32 Noise::Noise1DUint( int positionX, uint32 seed )
 	mangledBits *= BIT_NOISE3;
 	mangledBits ^= (mangledBits >> 8);
 	return mangledBits;
+}
+
+uint32 Noise::Uint2D( int indexX, int indexY, uint32 seed )
+{
+	const int PRIME_NUMBER = 198491317; // Large prime number with non-boring bits
+	return Uint1D( indexX + (PRIME_NUMBER * indexY), seed );
+}
+
+float Noise::ZeroToOne2D( int indexX, int indexY, uint32 seed )
+{
+	const double ONE_OVER_MAX_UINT = (1.0 / (double) 0xFFFFFFFF);
+	return (float)( ONE_OVER_MAX_UINT * (double) Uint2D( indexX, indexY, seed ) );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -45,7 +57,7 @@ uint32 Noise::Noise1DUint( int positionX, uint32 seed )
 uint32 Noise::Noise2DUint( int indexX, int indexY, uint32 seed )
 {
 	constexpr int PRIME_NUMBER = 198491317; // Large prime number with non-boring bits
-	return Noise1DUint( indexX + (PRIME_NUMBER * indexY), seed );
+	return Uint1D( indexX + (PRIME_NUMBER * indexY), seed );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -123,6 +135,63 @@ float Noise::PerlinNoise2D(const Vector2f& position, float scale, uint32 numOcta
 		currentPos *= octaveScale;
 		currentPos.x += OCTAVE_OFFSET; // Add "irrational" offset to de-align octave grids
 		currentPos.y += OCTAVE_OFFSET; // Add "irrational" offset to de-align octave grids
+		++ seed; // Eliminates octaves "echoing" each other (since each octave is uniquely seeded)
+	}
+
+	// Re-normalize total noise to within [-1,1] and fix octaves pulling us far away from limits
+	if( renormalize && totalAmplitude > 0.f )
+	{
+		totalNoise /= totalAmplitude;				// Amplitude exceeds 1.0 if octaves are used
+		totalNoise = (totalNoise * 0.5f) + 0.5f;	// Map to [0,1]
+		totalNoise = Math::SmoothStep3( totalNoise );		// Push towards extents (octaves pull us away)
+		totalNoise = (totalNoise * 2.0f) - 1.f;		// Map back to [-1,1]
+	}
+
+	return totalNoise;
+}
+
+float Noise::FractalNoise2D(const Vector2f& position, float scale, uint32 numOctaves, float octavePersistence, float octaveScale, bool renormalize, uint32 seed)
+{
+	const float OCTAVE_OFFSET = 0.636764989593174f; // Translation/bias to add to each octave
+
+	float totalNoise = 0.f;
+	float totalAmplitude = 0.f;
+	float currentAmplitude = 1.f;
+	float invScale = (1.f / scale);
+	Vector2 currentPos( position.x * invScale, position.y * invScale );
+
+	for( uint32 octaveNum = 0; octaveNum < numOctaves; ++ octaveNum )
+	{
+		// Determine noise values at nearby integer "grid point" positions
+		Vector2 cellMins( floorf( currentPos.x ), floorf( currentPos.y ) );
+		int indexWestX = (int) cellMins.x;
+		int indexSouthY = (int) cellMins.y;
+		int indexEastX = indexWestX + 1;
+		int indexNorthY = indexSouthY + 1;
+		float valueSouthWest = ZeroToOne2D( indexWestX, indexSouthY, seed );
+		float valueSouthEast = ZeroToOne2D( indexEastX, indexSouthY, seed );
+		float valueNorthWest = ZeroToOne2D( indexWestX, indexNorthY, seed );
+		float valueNorthEast = ZeroToOne2D( indexEastX, indexNorthY, seed );
+
+		// Do a smoothed (nonlinear) weighted average of nearby grid point values
+		Vector2 displacementFromMins = currentPos - cellMins;
+		float weightEast  = Math::SmoothStep3( displacementFromMins.x );
+		float weightNorth = Math::SmoothStep3( displacementFromMins.y );
+		float weightWest  = 1.f - weightEast;
+		float weightSouth = 1.f - weightNorth;
+
+		float blendSouth = (weightEast * valueSouthEast) + (weightWest * valueSouthWest);
+		float blendNorth = (weightEast * valueNorthEast) + (weightWest * valueNorthWest);
+		float blendTotal = (weightSouth * blendSouth) + (weightNorth * blendNorth);
+		float noiseThisOctave = 2.f * (blendTotal - 0.5f); // Map from [0,1] to [-1,1]
+
+		// Accumulate results and prepare for next octave (if any)
+		totalNoise += noiseThisOctave * currentAmplitude;
+		totalAmplitude += currentAmplitude;
+		currentAmplitude *= octavePersistence;
+		currentPos *= octaveScale;
+		currentPos.x += OCTAVE_OFFSET; // Add "irrational" offsets to noise position components
+		currentPos.y += OCTAVE_OFFSET; //	at each octave to break up their grid alignment
 		++ seed; // Eliminates octaves "echoing" each other (since each octave is uniquely seeded)
 	}
 

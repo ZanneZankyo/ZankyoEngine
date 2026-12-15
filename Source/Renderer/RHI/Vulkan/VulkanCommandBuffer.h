@@ -20,7 +20,7 @@ public:
         RHIAccessMask srcAccess, RHIAccessMask dstAccess,
         RHIPipelineStateMask srcStageMask, RHIPipelineStateMask dstStageMask
         ) override;
-    void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex,
+    void BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex, const Color4f& clearColor,
         RHIDepthStencilClearValue depthStencilClear = {}) override;
     void EndRendering() override;
     void BindGraphicsPipeline(RHIGraphicsPipeline* graphicsPipeline) override;

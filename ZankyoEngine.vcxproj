@@ -23,6 +23,7 @@
     <ClInclude Include="Shaders\ShaderTypes.slangh" />
     <ClInclude Include="Source\Engine\Array.h" />
     <ClInclude Include="Source\Engine\Camera.h" />
+    <ClInclude Include="Source\Engine\Config.h" />
     <ClInclude Include="Source\Engine\Defines.h" />
     <ClInclude Include="Source\Engine\Event.h" />
     <ClInclude Include="Source\Engine\File.h" />
@@ -72,6 +73,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Engine\Camera.cpp" />
+    <ClCompile Include="Source\Engine\Config.cpp" />
     <ClCompile Include="Source\Engine\Event.cpp" />
     <ClCompile Include="Source\Engine\File.cpp" />
     <ClCompile Include="Source\Engine\Input.cpp" />

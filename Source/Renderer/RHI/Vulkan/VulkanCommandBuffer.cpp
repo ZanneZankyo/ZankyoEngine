@@ -76,7 +76,7 @@ void VulkanCommandBuffer::TransitionImageLayout(
     CommandBuffer.pipelineBarrier2(dependencyInfo);
 }
 
-void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex,
+void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget, uint32 swapChainIndex, const Color4f& clearColor,
     RHIDepthStencilClearValue depthStencilClear)
 {
     auto* depthStencilTarget = static_cast<VulkanTexture*>(Vulkan::GetInstance()->GetSwapChainDepthStencilTexture(swapChainIndex));
@@ -85,14 +85,13 @@ void VulkanCommandBuffer::BeginRendering(RHITexture* renderTarget, uint32 swapCh
         RHIAccessMask::DepthStencilAttachmentWrite,
         RHIAccessMask::DepthStencilAttachmentRead | RHIAccessMask::DepthStencilAttachmentWrite,
         depthStencilStages, depthStencilStages);
-
-    vk::ClearValue clearValue = {{0.0f, 0.0f, 0.0f, 1.0f}};
+    
     vk::RenderingAttachmentInfo attachmentInfo = {
         .imageView   = static_cast<VulkanTexture*>(renderTarget)->GetImageView(),
         .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
         .loadOp      = vk::AttachmentLoadOp::eClear,
         .storeOp     = vk::AttachmentStoreOp::eStore,
-        .clearValue  = clearValue};
+        .clearValue  = ToVulkanClearColorValue(clearColor)};
     const vk::RenderingAttachmentInfo depthStencilAttachment{
         .imageView = depthStencilTarget->GetImageView(),
         .imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal,

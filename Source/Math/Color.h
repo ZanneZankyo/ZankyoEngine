@@ -15,12 +15,12 @@ struct Color3b
         return data;
     }
     
-    static Color3b RandomColor()
+    static Color3b RandomColor(float min = 0.f, float max = 1.f)
     {
         return {
-            .R = static_cast<uint8>(Math::RandomZeroToOne() * 255.f),
-            .G = static_cast<uint8>(Math::RandomZeroToOne() * 255.f),
-            .B = static_cast<uint8>(Math::RandomZeroToOne() * 255.f)
+            .R = static_cast<uint8>(Math::RandomFloat(min, max) * 255.f),
+            .G = static_cast<uint8>(Math::RandomFloat(min, max) * 255.f),
+            .B = static_cast<uint8>(Math::RandomFloat(min, max) * 255.f)
         };
     }
     
@@ -45,9 +45,9 @@ struct Color4b
         return data;
     }
     
-    static Color4b RandomColor()
+    static Color4b RandomColor(float min = 0.f, float max = 1.f)
     {
-        return { Color3b::RandomColor(), 255 };
+        return { Color3b::RandomColor(min, max), 255 };
     }
     
     uint8 R = 0;
